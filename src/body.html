@@ -1,0 +1,39 @@
+</style>
+</head>
+<body>
+<div id="app">
+ <header id="top">
+  <button id="btnGuide" data-en="📖 Guide" data-vi="📖 Hướng dẫn" onclick="toggleGuide()"></button>
+  <span class="brand">Opti<span>Lab</span> Laser</span>
+  <span class="sep"></span>
+  <div id="tools" style="display:flex;gap:3px">
+   <button data-tool="select" class="on" title="Select (V)" data-en="Select (V)" data-vi="Chọn (V)" data-attr="title" onclick="setTool('select')">⬉</button>
+   <button data-tool="pan" data-en="Pan (P)" data-vi="Kéo nền (P)" data-attr="title" onclick="setTool('pan')">✋</button>
+   <button data-tool="ruler" data-en="Ruler (M)" data-vi="Thước đo (M)" data-attr="title" onclick="setTool('ruler')">📏</button>
+   <button data-tool="calib" data-en="Calibrate background image scale" data-vi="Hiệu chỉnh tỉ lệ ảnh nền" data-attr="title" onclick="setTool('calib')">⟷</button>
+  </div>
+  <span class="sep"></span>
+  <button id="btnUndo" data-en="Undo (Ctrl+Z)" data-vi="Hoàn tác (Ctrl+Z)" data-attr="title" onclick="undo()">↶</button>
+  <button id="btnRedo" data-en="Redo (Ctrl+Y)" data-vi="Làm lại (Ctrl+Y)" data-attr="title" onclick="redo()">↷</button>
+  <button data-en="Fit view (F)" data-vi="Vừa khung nhìn (F)" data-attr="title" onclick="fitView()">⤢</button>
+  <button onclick="zoomAt(cv().clientWidth/2,cv().clientHeight/2,1.3)">＋</button>
+  <button onclick="zoomAt(cv().clientWidth/2,cv().clientHeight/2,1/1.3)">－</button>
+  <span class="sep"></span>
+  <select id="exSel" style="max-width:200px"></select>
+  <button id="btnSave" onclick="saveDialog()"></button>
+  <button id="btnSnap" data-en="Snapshot PNG" data-vi="Ảnh chụp PNG" data-attr="title" onclick="snapDialog()">📷</button>
+  <button id="btnNew" data-en="New" data-vi="Mới" onclick="newScene()"></button>
+  <span style="flex:1"></span>
+  <button class="mob" onclick="document.getElementById('main').classList.toggle('showpal')">☰</button>
+  <button class="mob" onclick="document.getElementById('main').classList.toggle('showside')">⚙</button>
+  <span id="langbtn"><button id="lEN" onclick="setLang('en')">EN</button><button id="lVI" onclick="setLang('vi')">VI</button></span>
+ </header>
+ <div id="main">
+  <aside id="palette"></aside>
+  <section id="stage"><canvas id="cv"></canvas><div id="coord"></div><div id="legend"></div>
+   <div id="guide"></div></section>
+  <aside id="side"><div id="tabs"></div><div id="sidebody"></div></aside>
+ </div>
+</div>
+<div id="modal"></div><div id="toast"></div>
+<script>

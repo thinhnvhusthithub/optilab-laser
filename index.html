@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OptiLab Laser — Mô phỏng quang học / Optical Simulator</title>
+<meta name="claude:search" content="A bilingual (English/Vietnamese) 2-D optics and laser-beam simulator in the browser. Drag lasers, lenses, mirrors, beam splitters, gratings, prisms, apertures and detectors onto a canvas; see ray traces, Gaussian beam envelopes (ABCD), spot and wavefront analysis, fibre coupling, optimisation and tolerancing. Includes a built-in user guide and example systems. Resembles Ray Optics Simulator with Zemax-style analysis.">
+<style>
+:root{--bg:#0b111c;--pan:#121a29;--pan2:#18233a;--line:#26344f;--txt:#d9e3f5;--mut:#8493b0;--acc:#4cc2ff;--acc2:#ffb454;--ok:#6dff9a;--bad:#ff6b6b}
+body.light{--bg:#eef2f8;--pan:#ffffff;--pan2:#f1f4fa;--line:#cfd8e6;--txt:#1d2740;--mut:#5d6b86;--acc:#0a7fc4;--acc2:#c76a00}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:var(--pan2);border:1px solid var(--line);border-radius:6px;padding:4px 9px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--acc)}button:disabled{opacity:.4;cursor:default}
+button.on,button.pri{background:var(--acc);color:#04121e;border-color:var(--acc);font-weight:600}
+button.sm{padding:1px 6px}button.danger:hover{border-color:var(--bad);color:var(--bad)}
+input[type=text],input[type=number],select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:3px 6px;min-width:0}
+input:focus,select:focus,textarea:focus{outline:1px solid var(--acc)}
+kbd{background:var(--pan2);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:11px}
+code{background:var(--pan2);padding:0 4px;border-radius:3px}
+#app{display:flex;flex-direction:column;height:100%}
+#top{display:flex;align-items:center;gap:6px;padding:0 8px;height:46px;background:var(--pan);border-bottom:1px solid var(--line);flex:none;overflow-x:auto;white-space:nowrap}
+#top .sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+#btnGuide{background:linear-gradient(135deg,#ffb454,#ff7a45);color:#2a1300;border:none;font-weight:700;padding:6px 12px;border-radius:7px}
+#btnGuide.on{outline:2px solid var(--acc)}
+.brand{font-weight:700;letter-spacing:.3px;margin:0 6px}.brand span{color:var(--acc)}
+#tools button{width:32px;padding:4px 0;font-size:15px}
+#main{flex:1;display:flex;min-height:0;position:relative}
+#palette{width:206px;flex:none;background:var(--pan);border-right:1px solid var(--line);overflow-y:auto;padding:6px}
+.ptitle{font-weight:700;margin:2px 4px}.phint{color:var(--mut);font-size:11px;margin:0 4px 6px}
+.pgrp{color:var(--acc);font-size:11px;text-transform:uppercase;letter-spacing:.8px;margin:10px 4px 3px}
+.pitem{display:flex;align-items:center;gap:7px;width:100%;text-align:left;margin:2px 0;padding:3px 6px;background:transparent;border-color:transparent}
+.pitem:hover{background:var(--pan2);border-color:var(--line)}.pitem svg{flex:none;background:rgba(127,150,190,.1);border-radius:5px}.pitem span{font-size:12px;line-height:1.2}
+#stage{flex:1;position:relative;min-width:0;background:#080d16}
+#cv{width:100%;height:100%;display:block;touch-action:none}
+#coord{position:absolute;right:10px;bottom:8px;color:var(--mut);font-size:11px;background:rgba(10,16,28,.6);padding:2px 7px;border-radius:5px;pointer-events:none}
+body.light #coord{background:rgba(255,255,255,.7)}
+#legend{position:absolute;left:10px;top:8px;color:var(--mut);font-size:11px;pointer-events:none;max-width:60%}
+#side{width:352px;flex:none;background:var(--pan);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#tabs{display:flex;border-bottom:1px solid var(--line);flex:none}
+#tabs button{flex:1;border:none;border-radius:0;background:transparent;padding:8px 2px;border-bottom:2px solid transparent}
+#tabs button.on{border-bottom-color:var(--acc);color:var(--acc);background:var(--pan2)}
+#sidebody{flex:1;overflow-y:auto;padding:8px 10px 40px}
+.hdr{display:flex;align-items:center;gap:8px;margin-bottom:6px}.hdr .ht{flex:1;min-width:0}.hdr small{display:block;color:var(--mut)}
+.sec{margin:12px 0 5px;color:var(--acc2);font-size:11px;text-transform:uppercase;letter-spacing:.8px;border-bottom:1px solid var(--line);padding-bottom:2px}
+.row{display:grid;grid-template-columns:132px 1fr 24px;align-items:center;gap:6px;margin:3px 0}
+.row label{color:var(--mut);font-size:12px;line-height:1.2}.row input[type=checkbox]{justify-self:start}
+.vph{display:block}.vbtn{padding:0;width:22px;height:20px;font-size:10px;color:var(--mut)}.vbtn.on{background:var(--acc2);color:#221000;border-color:var(--acc2)}
+.gl{display:flex;gap:5px;align-items:center}.gl input{flex:1;min-width:0}.nval{color:var(--mut);white-space:nowrap}
+.irow{display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-bottom:1px dashed var(--line)}.irow span{color:var(--mut)}.irow b{text-align:right}
+.irow.hl b{color:var(--ok)}.irow.dim b{color:var(--mut);font-weight:400;font-size:11px}
+.tip,.hint,.note{color:var(--mut);font-size:12px;margin:6px 0}.hint.big{padding:8px;background:var(--pan2);border-radius:6px}
+.note{background:var(--pan2);border-left:3px solid var(--acc2);padding:8px 10px;border-radius:0 6px 6px 0;color:var(--txt)}
+.btnrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}.mut{color:var(--mut)}
+.plot{width:100%;display:block;border:1px solid var(--line);border-radius:6px;margin:3px 0}.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.elist{display:flex;flex-direction:column;gap:2px;max-height:200px;overflow:auto}.eitem{display:flex;align-items:center;gap:6px;text-align:left;border-color:transparent;background:transparent;padding:2px 4px}.eitem small{margin-left:auto;color:var(--mut)}.eitem svg{width:22px;height:22px}
+.lde table,.vtab,.evtab table,.gt{width:100%;border-collapse:collapse}.lde td,.lde th,.vtab td,.vtab th,.evtab td,.evtab th{padding:1px 2px;font-size:11px}
+.lde input,.vtab input{width:100%;padding:2px 3px;font-size:11px}.lde th,.vtab th,.evtab th{color:var(--mut);font-weight:500;text-align:left}.vtab td.lab{font-size:11px}.vtab td.val{color:var(--mut);font-size:11px}
+.evtab{max-height:210px;overflow:auto}.evtab td{white-space:nowrap}
+.optlog{white-space:pre-wrap;font:11px/1.35 ui-monospace,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px;min-height:34px;max-height:140px;overflow:auto;margin:4px 0}
+details{border:1px solid var(--line);border-radius:6px;padding:4px 8px;margin:6px 0}summary{cursor:pointer;color:var(--acc);font-weight:600}
+.cout{margin-top:4px}
+/* guide */
+#guide{position:absolute;left:0;top:0;bottom:0;width:min(600px,100%);background:var(--pan);border-right:1px solid var(--acc);box-shadow:8px 0 40px rgba(0,0,0,.5);z-index:30;display:none;flex-direction:column}
+#guide.open{display:flex}
+.gh{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:linear-gradient(90deg,#3b2a0e,var(--pan));border-bottom:1px solid var(--line)}
+body.light .gh{background:linear-gradient(90deg,#ffe4bd,var(--pan))}
+.x{background:transparent;border:none;font-size:16px}
+.gt-tabs{display:flex;gap:2px;flex-wrap:wrap;padding:6px 10px;border-bottom:1px solid var(--line)}.gt-tabs button{padding:3px 9px;font-size:12px}
+.gbody{padding:4px 18px 40px;overflow-y:auto;flex:1;font-size:13.5px;line-height:1.55}
+.gbody h3{color:var(--acc2);margin:16px 0 6px}.gbody ol.steps{padding-left:20px}.gbody ol.steps li{margin:7px 0}
+.gt td,.gt th{border:1px solid var(--line);padding:5px 8px;vertical-align:top;text-align:left}.gt th{background:var(--pan2);color:var(--mut)}
+.ex{background:var(--acc2);color:#2a1300;border:none;font-weight:600;margin:2px 3px 2px 0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--acc);vertical-align:middle}
+/* modal / toast */
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:50}#modal.open{display:flex}
+.mbox{background:var(--pan);border:1px solid var(--line);border-radius:10px;width:min(620px,94vw);max-height:88vh;display:flex;flex-direction:column}
+.mh{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}.mb{padding:12px 14px;overflow:auto}.mf{display:flex;gap:8px;justify-content:flex-end;padding:10px 14px;border-top:1px solid var(--line)}
+.mb textarea{width:100%;height:260px;font:11px ui-monospace,Consolas,monospace}.mb img{max-width:100%;border-radius:6px}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:#1d2b46;color:#fff;border:1px solid var(--acc);padding:8px 14px;border-radius:8px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:90vw}
+#toast.show{opacity:1;transform:translateX(-50%)}
+#langbtn button{padding:4px 8px}
+.mob{display:none}
+@media (max-width:900px){.mob{display:inline-block}#palette{display:none}#side{width:300px}.row{grid-template-columns:110px 1fr 22px}}
+@media (max-width:700px){#side{display:none}#main.showside #side{display:flex;position:absolute;right:0;top:0;bottom:0;width:min(340px,96%);z-index:20}#main.showpal #palette{display:block;position:absolute;left:0;top:0;bottom:0;z-index:20}}
+</style>
+</head>
+<body>
+<div id="app">
+ <header id="top">
+  <button id="btnGuide" data-en="📖 Guide" data-vi="📖 Hướng dẫn" onclick="toggleGuide()"></button>
+  <span class="brand">Opti<span>Lab</span> Laser</span>
+  <span class="sep"></span>
+  <div id="tools" style="display:flex;gap:3px">
+   <button data-tool="select" class="on" title="Select (V)" data-en="Select (V)" data-vi="Chọn (V)" data-attr="title" onclick="setTool('select')">⬉</button>
+   <button data-tool="pan" data-en="Pan (P)" data-vi="Kéo nền (P)" data-attr="title" onclick="setTool('pan')">✋</button>
+   <button data-tool="ruler" data-en="Ruler (M)" data-vi="Thước đo (M)" data-attr="title" onclick="setTool('ruler')">📏</button>
+   <button data-tool="calib" data-en="Calibrate background image scale" data-vi="Hiệu chỉnh tỉ lệ ảnh nền" data-attr="title" onclick="setTool('calib')">⟷</button>
+  </div>
+  <span class="sep"></span>
+  <button id="btnUndo" data-en="Undo (Ctrl+Z)" data-vi="Hoàn tác (Ctrl+Z)" data-attr="title" onclick="undo()">↶</button>
+  <button id="btnRedo" data-en="Redo (Ctrl+Y)" data-vi="Làm lại (Ctrl+Y)" data-attr="title" onclick="redo()">↷</button>
+  <button data-en="Fit view (F)" data-vi="Vừa khung nhìn (F)" data-attr="title" onclick="fitView()">⤢</button>
+  <button onclick="zoomAt(cv().clientWidth/2,cv().clientHeight/2,1.3)">＋</button>
+  <button onclick="zoomAt(cv().clientWidth/2,cv().clientHeight/2,1/1.3)">－</button>
+  <span class="sep"></span>
+  <select id="exSel" style="max-width:200px"></select>
+  <button id="btnSave" onclick="saveDialog()"></button>
+  <button id="btnSnap" data-en="Snapshot PNG" data-vi="Ảnh chụp PNG" data-attr="title" onclick="snapDialog()">📷</button>
+  <button id="btnNew" data-en="New" data-vi="Mới" onclick="newScene()"></button>
+  <span style="flex:1"></span>
+  <button class="mob" onclick="document.getElementById('main').classList.toggle('showpal')">☰</button>
+  <button class="mob" onclick="document.getElementById('main').classList.toggle('showside')">⚙</button>
+  <span id="langbtn"><button id="lEN" onclick="setLang('en')">EN</button><button id="lVI" onclick="setLang('vi')">VI</button></span>
+ </header>
+ <div id="main">
+  <aside id="palette"></aside>
+  <section id="stage"><canvas id="cv"></canvas><div id="coord"></div><div id="legend"></div>
+   <div id="guide"></div></section>
+  <aside id="side"><div id="tabs"></div><div id="sidebody"></div></aside>
+ </div>
+</div>
+<div id="modal"></div><div id="toast"></div>
+<script>
+'use strict';
+/* =====================================================================
+   OptiLab Laser — core: utils, i18n, glass catalog, element definitions
+   Units: mm, nm (wavelength), mW, degrees (CCW, y up). 2-D meridional plane.
+   ===================================================================== */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const D2R=Math.PI/180, R2D=180/Math.PI;
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const isNum=v=>typeof v==='number'&&isFinite(v);
+function h(tag,attrs,...kids){const e=document.createElement(tag);if(attrs)for(const k in attrs){const v=attrs[k];if(v===false||v==null)continue;if(k==='class')e.className=v;else if(k==='html')e.innerHTML=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v===true?'':v);}for(const c of kids.flat())if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c));return e;}
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let LANG=store.get('ol_lang',null)||((navigator.language||'vi').toLowerCase().startsWith('en')?'en':'vi');
+const B=(en,vi)=>LANG==='vi'?vi:en;
+const L=o=>typeof o==='string'?o:(o?(o[LANG]||o.en):'');
+const fmt=(v,d=4)=>{if(v===undefined||v===null||Number.isNaN(v))return '–';if(!isFinite(v))return v>0?'∞':'−∞';if(v===0)return '0';const a=Math.abs(v);if(a>=1e5||a<1e-3)return v.toExponential(Math.max(1,d-2));return (+v.toPrecision(d)).toString();};
+
+/* ---------- glass catalog (Sellmeier, λ in µm) ---------- */
+const GL={
+ 'N-BK7':[1.03961212,0.231792344,1.01046945,0.00600069867,0.0200179144,103.560653],
+ 'Fused Silica':[0.6961663,0.4079426,0.8974794,0.00467914826,0.0135120631,97.9340025],
+ 'SF11':[1.73759695,0.313747346,1.89878101,0.013188707,0.0623068142,155.23629],
+ 'N-SF6':[1.77931763,0.338149866,2.08734474,0.0133714182,0.0617533621,174.01759],
+ 'F2':[1.34533359,0.209073176,0.937357162,0.00997743871,0.0470450767,111.886764],
+ 'N-BAF10':[1.5851495,0.143559385,1.08521269,0.00926681282,0.0424489805,105.613573],
+ 'CaF2':[0.5675888,0.4710914,3.8484723,0.00252643,0.01007833,1200.556],
+ 'Sapphire':[1.4313493,0.65054713,5.3414021,0.00527993,0.01423826,325.0178],
+ 'ZnSe':[4.45813734,0.467216334,2.8956629,0.0403448,0.1531,2221.8],
+ 'Si':[10.6684293,0.0030434748,1.54133408,0.0909,1.2877,1218816]
+};
+const GLASS_NAMES=['Air','N-BK7','Fused Silica','SF11','N-SF6','F2','N-BAF10','CaF2','Sapphire','ZnSe','Si','Water','PMMA'];
+const _nc=new Map();
+function nOf(g,lam){
+  if(!g||g==='Air')return 1;
+  const key=g+'|'+lam; let v=_nc.get(key); if(v!==undefined)return v;
+  const x=lam/1000,x2=x*x; let n;
+  const m=String(g).trim().match(/^(?:n\s*=\s*)?([0-9]*\.?[0-9]+)$/i);
+  if(m)n=parseFloat(m[1]);
+  else if(g==='Water')n=1.3199+0.00662/x2;
+  else if(g==='PMMA')n=1.4893+0.00478/x2;
+  else{const c=GL[g];n=c?Math.sqrt(1+c[0]*x2/(x2-c[3])+c[1]*x2/(x2-c[4])+c[2]*x2/(x2-c[5])):1.5;}
+  if(!isFinite(n)||n<1)n=1.5; _nc.set(key,n); return n;
+}
+function glassTint(g){const n=nOf(g,550);const a=clamp(0.07+(n-1)*0.13,0.08,0.4);return `rgba(110,185,255,${a.toFixed(2)})`;}
+function parseLams(s){const a=String(s).split(/[,;\s]+/).map(Number).filter(v=>v>100&&v<20000);return a.length?a:[532];}
+function lamRGB(l){let r=0,g=0,b=0;
+  if(l<380){r=.55;g=.2;b=1}else if(l<440){r=-(l-440)/60;g=0;b=1}else if(l<490){r=0;g=(l-440)/50;b=1}
+  else if(l<510){r=0;g=1;b=-(l-510)/20}else if(l<580){r=(l-510)/70;g=1;b=0}else if(l<645){r=1;g=-(l-645)/65;b=0}
+  else if(l<=780){r=1;g=0;b=0}else{r=1;g=.15;b=.35}
+  let f=1; if(l>=380&&l<420)f=.35+.65*(l-380)/40; else if(l>700&&l<=780)f=.35+.65*(780-l)/80; else if(l>780)f=.9;
+  return [Math.round(255*clamp(r*f,0,1)),Math.round(255*clamp(g*f,0,1)),Math.round(255*clamp(b*f,0,1))];}
+
+/* ---------- geometry helpers (local frame) ---------- */
+function sagAt(R,k,y){if(!R)return 0;const k1=1+k;if(Math.abs(k1)<1e-9)return y*y/(2*R);const d=R*R-k1*y*y;return (R-Math.sign(R)*Math.sqrt(Math.max(0,d)))/k1;}
+function arcPts(vx,R,k,sd,n=28){const o=[];for(let i=0;i<=n;i++){const y=sd-2*sd*i/n;o.push([vx+sagAt(R,k,y),y]);}return o;}
+function polyArea(p){let a=0;for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length];a+=p[i][0]*q[1]-q[0]*p[i][1];}return a/2;}
+/* sequential refractive group: rows [{R,k,t,glass(after),sd}] ; first vertex at x0 */
+function seqLens(rows,x0){
+  const surfs=[],shapes=[];let vx=x0,prev='Air';const vxs=[];
+  rows=rows.map((s,i)=>({R:+s.R||0,k:+s.k||0,t:+s.t||0,sd:Math.max(0.05,+s.sd||1),glass:i===rows.length-1?'Air':(s.glass||'Air')}));
+  rows.forEach(s=>{vxs.push(vx);surfs.push({t:'quad',vx,R:s.R,k:s.k,sd:s.sd,kind:'refract',gneg:prev,gpos:s.glass});prev=s.glass;vx+=s.t;});
+  for(let i=0;i<rows.length-1;i++){
+    if(rows[i].glass==='Air')continue;
+    const a=rows[i],b=rows[i+1];
+    const e1=vxs[i]+sagAt(a.R,a.k,a.sd),e2=vxs[i+1]+sagAt(b.R,b.k,b.sd);
+    surfs.push({t:'seg',x1:e1,y1:a.sd,x2:e2,y2:b.sd,kind:'absorb',edge:1});
+    surfs.push({t:'seg',x1:e1,y1:-a.sd,x2:e2,y2:-b.sd,kind:'absorb',edge:1});
+    shapes.push({st:'glass',closed:true,fill:glassTint(a.glass),pts:arcPts(vxs[i],a.R,a.k,a.sd).concat(arcPts(vxs[i+1],b.R,b.k,b.sd).reverse())});
+  }
+  return {surfs,shapes};
+}
+/* paraxial EFL / BFD */
+function paraxial(rows,lam){
+  let y=1,u=0,n=1,ylast=1;
+  for(let i=0;i<rows.length;i++){const s=rows[i];const n2=i===rows.length-1?1:nOf(s.glass,lam);const R=+s.R||0;const phi=R?(n2-n)/R:0;ylast=y;u=(n*u-y*phi)/n2;n=n2;y=y+(+s.t||0)*u;}
+  if(Math.abs(u)<1e-12)return {efl:Infinity,bfd:Infinity};
+  return {efl:-1/u,bfd:-ylast/u};
+}
+
+/* ---------- element definitions ---------- */
+const DEFS={};
+const P=(key,en,vi,def,o={})=>({key,label:{en,vi},type:'num',def,...o});
+const PS=(key,en,vi,def,opts,o={})=>({key,label:{en,vi},type:'select',def,opts,...o});
+const PG=(key,en,vi,def,o={})=>({key,label:{en,vi},type:'glass',def,...o});
+const PT=(key,en,vi,def,o={})=>({key,label:{en,vi},type:'text',def,...o});
+const PB=(key,en,vi,def,o={})=>({key,label:{en,vi},type:'bool',def,...o});
+function def(type,o){DEFS[type]=Object.assign({type},o);}
+const GROUPS=[['src',{en:'Sources',vi:'Nguồn sáng'}],['lens',{en:'Lenses',vi:'Thấu kính'}],['mir',{en:'Mirrors & splitters',vi:'Gương & chia chùm'}],['glass',{en:'Prisms, plates, gratings',vi:'Lăng kính, bản, cách tử'}],['stop',{en:'Stops & absorbers',vi:'Khẩu độ & hấp thụ'}],['det',{en:'Detectors',vi:'Đầu thu'}],['misc',{en:'Other',vi:'Khác'}]];
+
+/* sources */
+function rot(el,lx,ly){const a=el.rot*D2R,c=Math.cos(a),s=Math.sin(a);return [el.x+c*lx-s*ly,el.y+s*lx+c*ly];}
+function mkRay(el,ly,slope,lam,I,w2,pu,g){const a=el.rot*D2R,c=Math.cos(a),s=Math.sin(a);const n=Math.hypot(1,slope);const ldx=1/n,ldy=slope/n;
+  return {x:el.x-s*ly,y:el.y+c*ly,dx:c*ldx-s*ldy,dy:s*ldx+c*ldy,lam,I,I0:I,w2,pu,opl:0,n:1,s:0,src:el.id,g:g||null};}
+def('laser',{group:'src',name:{en:'Laser (Gaussian beam)',vi:'Laser (chùm Gauss)'},color:'#ff5e5e',
+ params:[PT('lam','Wavelength(s) [nm, list]','Bước sóng [nm, danh sách]','532'),P('P','Power / wavelength [mW]','Công suất / bước sóng [mW]',10,{min:0}),
+  P('w0','Waist radius w₀ (1/e²) [mm]','Bán kính eo w₀ (1/e²) [mm]',1,{min:0.001}),P('zs','Distance from waist z_s [mm]','Khoảng cách tới eo z_s [mm]',0),
+  P('M2','M² factor','Hệ số M²',1,{min:1}),P('n','Rays per wavelength','Số tia / bước sóng',21,{int:1,min:1,max:301}),P('span','Ray span (× beam radius)','Độ rộng tia (× bán kính chùm)',1.5,{min:0.1,max:4})],
+ geom:()=>({surfs:[],shapes:[{st:'src',closed:true,pts:[[-26,-8],[-2,-8],[-2,8],[-26,8]]},{st:'line',pts:[[-2,0],[3,0]]}]}),
+ emit(el){const p=el.p,out=[];const lams=parseLams(p.lam),N=Math.max(1,p.n|0);
+  for(const lam of lams){const lm=lam*1e-6,zR=Math.PI*p.w0*p.w0/(Math.max(1,p.M2)*lm);const wS=p.w0*Math.sqrt(1+(p.zs/zR)**2);const Rc=p.zs?p.zs*(1+(zR/p.zs)**2):Infinity;
+   const us=[],wt=[];let sw=0,sw2=0;for(let j=0;j<N;j++){const u=N===1?0:-p.span+2*p.span*j/(N-1);us.push(u);const w=Math.exp(-2*u*u);wt.push(w);sw+=w;sw2+=w*Math.abs(u);}
+   let mx=0;const rr=[];for(let j=0;j<N;j++){const ly=us[j]*wS;const slope=Rc===Infinity?0:ly/Rc;const I=p.P*wt[j]/sw;const w2=sw2>0?p.P*wt[j]*Math.abs(us[j])/sw2:p.P;mx=Math.max(mx,I);const rq=mkRay(el,ly,slope,lam,I,w2,us[j]/p.span);if(Rc!==Infinity)rq.opl=ly*ly/(2*Rc);rr.push(rq);}
+   rr.forEach(r=>r.Iref=mx);out.push(...rr);}
+  return out;},
+ chief(el){const p=el.p,out=[];for(const lam of parseLams(p.lam)){const lm=lam*1e-6,zR=Math.PI*p.w0*p.w0/(Math.max(1,p.M2)*lm);const r=mkRay(el,0,0,lam,p.P,p.P,0,{qt:[p.zs,zR],qs:[p.zs,zR],lam:lm,M2:Math.max(1,p.M2)});r.Iref=p.P;out.push(r);}return out;}});
+def('pointsrc',{group:'src',name:{en:'Point source',vi:'Nguồn điểm'},color:'#ffd84d',
+ params:[PT('lam','Wavelength(s) [nm]','Bước sóng [nm]','589'),P('P','Power [mW]','Công suất [mW]',10,{min:0}),P('half','Half-angle [°]','Nửa góc mở [°]',10,{min:0.01,max:89}),P('n','Number of rays','Số tia',21,{int:1,min:1,max:401})],
+ geom:()=>({surfs:[],shapes:[{st:'src',closed:true,pts:Array.from({length:16},(_,i)=>[3*Math.cos(i/16*6.2832),3*Math.sin(i/16*6.2832)])}]}),
+ emit(el){const p=el.p,out=[],N=Math.max(1,p.n|0);for(const lam of parseLams(p.lam)){let sw=0;const th=[];for(let j=0;j<N;j++){const t=N===1?0:-p.half+2*p.half*j/(N-1);th.push(t);sw+=Math.abs(Math.sin(t*D2R));}
+  const rr=th.map(t=>{const r=mkRay(el,0,Math.tan(t*D2R),lam,p.P/N,sw>0?p.P*Math.abs(Math.sin(t*D2R))/sw:p.P,t/p.half);return r;});rr.forEach(r=>r.Iref=p.P/N);out.push(...rr);}return out;}});
+def('collim',{group:'src',name:{en:'Collimated beam (uniform)',vi:'Chùm song song (đều)'},color:'#7dffb0',
+ params:[PT('lam','Wavelength(s) [nm, list]','Bước sóng [nm, danh sách]','550'),P('P','Power [mW]','Công suất [mW]',10,{min:0}),P('W','Beam width [mm]','Độ rộng chùm [mm]',10,{min:0.01}),P('n','Number of rays','Số tia',11,{int:1,min:1,max:401}),P('tilt','Tilt [°]','Độ nghiêng [°]',0,{min:-60,max:60})],
+ geom:p=>({surfs:[],shapes:[{st:'src',closed:true,pts:[[-12,-p.W/2],[0,-p.W/2],[0,p.W/2],[-12,p.W/2]]}]}),
+ emit(el){const p=el.p,out=[],N=Math.max(1,p.n|0);for(const lam of parseLams(p.lam)){let sw=0;const ys=[];for(let j=0;j<N;j++){const y=N===1?0:-p.W/2+p.W*j/(N-1);ys.push(y);sw+=Math.abs(y);}
+  const rr=ys.map(y=>mkRay(el,y,Math.tan(p.tilt*D2R),lam,p.P/N,sw>0?p.P*Math.abs(y)/sw:p.P,y/(p.W/2)));rr.forEach(r=>r.Iref=p.P/N);out.push(...rr);}return out;}});
+
+/* lenses */
+const thinShape=(D,f)=>{const a=f>=0?1:-1,t=D/2,o=[];o.push({st:'thin',pts:[[0,-t],[0,t]]});
+  o.push({st:'thin',pts:[[-3,t-6*a],[0,t],[3,t-6*a]]});o.push({st:'thin',pts:[[-3,-t+6*a],[0,-t],[3,-t+6*a]]});return o;};
+def('thin',{group:'lens',name:{en:'Ideal thin lens',vi:'Thấu kính mỏng lý tưởng'},color:'#5ef2c8',
+ params:[P('f','Focal length f [mm] (<0 diverging)','Tiêu cự f [mm] (<0 phân kỳ)',100),P('D','Diameter [mm]','Đường kính [mm]',25,{min:0.1})],
+ geom:p=>({surfs:[{t:'seg',x1:0,y1:-p.D/2,x2:0,y2:p.D/2,kind:'thin',f:p.f}],shapes:thinShape(p.D,p.f)})});
+def('thermal',{group:'lens',name:{en:'Thermal lens (laser rod)',vi:'Thấu kính nhiệt (thanh laser)'},color:'#ff9d5c',
+ params:[P('kappa','Thermal conductivity κ [W/m/K]','Độ dẫn nhiệt κ [W/m/K]',13,{min:0.01}),P('dndT','dn/dT [10⁻⁶ /K]','dn/dT [10⁻⁶ /K]',7.3),P('Pa','Heat load P_h [W]','Công suất nhiệt P_h [W]',50,{min:0}),P('wp','Pump radius [mm]','Bán kính bơm [mm]',1.5,{min:0.01}),P('D','Diameter [mm]','Đường kính [mm]',6,{min:0.1}),P('Lr','Rod length [mm]','Chiều dài thanh [mm]',30,{min:1})],
+ f(p){const x=Math.PI*p.kappa*(p.wp*1e-3)**2,y=p.Pa*p.dndT*1e-6;return y===0?0:x/y*1000;},
+ geom(p){const f=DEFS.thermal.f(p);return {surfs:[{t:'seg',x1:0,y1:-p.D/2,x2:0,y2:p.D/2,kind:'thin',f}],shapes:[{st:'body',closed:true,fill:'rgba(255,140,60,.18)',pts:[[-p.Lr/2,-p.D/2],[p.Lr/2,-p.D/2],[p.Lr/2,p.D/2],[-p.Lr/2,p.D/2]]}].concat(thinShape(p.D,f||1e6))};},
+ info:el=>[[B('Thermal focal length f','Tiêu cự nhiệt f'),fmt(DEFS.thermal.f(el.p))+' mm']]});
+const rowsLens=p=>[{R:p.R1,k:p.k1,t:p.t,glass:p.glass,sd:p.D/2},{R:p.R2,k:p.k2,t:0,glass:'Air',sd:p.D/2}];
+const paraInfo=(rows,el,set)=>{const lam=(set&&set.lam0)||550;const r=paraxial(rows,lam);const D=2*rows[0].sd;return [['EFL',fmt(r.efl)+' mm'],['BFD',fmt(r.bfd)+' mm'],['f/#',fmt(Math.abs(r.efl)/D,3)]];};
+def('lens',{group:'lens',name:{en:'Real lens (spherical/conic)',vi:'Thấu kính thực (cầu/conic)'},color:'#7fc8ff',
+ params:[P('R1','R₁ front radius [mm] (0 = flat)','R₁ mặt trước [mm] (0 = phẳng)',50),P('R2','R₂ back radius [mm] (0 = flat)','R₂ mặt sau [mm] (0 = phẳng)',-50),P('t','Center thickness [mm]','Độ dày tâm [mm]',6,{min:0.1}),PG('glass','Glass','Thủy tinh','N-BK7'),P('D','Diameter [mm]','Đường kính [mm]',25,{min:0.5}),P('k1','Conic k₁','Conic k₁',0),P('k2','Conic k₂','Conic k₂',0)],
+ geom:p=>seqLens(rowsLens(p),-p.t/2),info:(el,set)=>paraInfo(rowsLens(el.p),el,set)});
+const rowsDbl=p=>[{R:p.R1,k:0,t:p.t1,glass:p.g1,sd:p.D/2},{R:p.R2,k:0,t:p.t2,glass:p.g2,sd:p.D/2},{R:p.R3,k:0,t:0,glass:'Air',sd:p.D/2}];
+def('doublet',{group:'lens',name:{en:'Cemented doublet',vi:'Thấu kính dán đôi (doublet)'},color:'#9ad0ff',
+ params:[P('R1','R₁ [mm]','R₁ [mm]',62),P('R2','R₂ (cemented) [mm]','R₂ (mặt dán) [mm]',-44),P('R3','R₃ [mm]','R₃ [mm]',-128),P('t1','t₁ crown [mm]','t₁ crown [mm]',6,{min:0.1}),P('t2','t₂ flint [mm]','t₂ flint [mm]',3,{min:0.1}),PG('g1','Glass 1 (crown)','Kính 1 (crown)','N-BK7'),PG('g2','Glass 2 (flint)','Kính 2 (flint)','F2'),P('D','Diameter [mm]','Đường kính [mm]',25,{min:0.5})],
+ geom:p=>seqLens(rowsDbl(p),-(p.t1+p.t2)/2),info:(el,set)=>paraInfo(rowsDbl(el.p),el,set)});
+def('lde',{group:'lens',name:{en:'Lens system (table / LDE)',vi:'Hệ thấu kính (bảng LDE)'},color:'#b9a8ff',
+ params:[{key:'rows',label:{en:'Lens Data Editor',vi:'Bảng dữ liệu thấu kính (LDE)'},type:'table',def:[
+  {R:22.01,k:0,t:3.26,glass:'N-BAF10',sd:8},{R:-435.76,k:0,t:6.0,glass:'Air',sd:8},{R:-22.21,k:0,t:1.0,glass:'F2',sd:5.5},{R:20.29,k:0,t:4.75,glass:'Air',sd:5.5},{R:79.68,k:0,t:2.95,glass:'N-BAF10',sd:8},{R:-18.39,k:0,t:0,glass:'Air',sd:8}]}],
+ geom:p=>seqLens(p.rows,0),info:(el,set)=>paraInfo(el.p.rows,el,set)});
+
+/* mirrors, splitters */
+def('mirror',{group:'mir',name:{en:'Mirror (flat/curved/conic)',vi:'Gương (phẳng/cong/conic)'},color:'#e8eef7',
+ params:[P('D','Diameter [mm]','Đường kính [mm]',25,{min:0.5}),P('Rm','Radius R [mm] (>0 concave, 0 flat)','Bán kính R [mm] (>0 lõm, 0 phẳng)',0),P('k','Conic k (−1 parabola)','Conic k (−1 parabol)',0),P('refl','Reflectivity','Hệ số phản xạ',1,{min:0,max:1,step:0.01}),P('th','Visual thickness [mm]','Độ dày hiển thị [mm]',5,{min:0.5})],
+ geom(p){const R=-(p.Rm||0),sd=p.D/2;const front=arcPts(0,R,p.k,sd,24);const back=front.map(q=>[q[0]+p.th,q[1]]).reverse();
+  return {surfs:[{t:'quad',vx:0,R,k:p.k,sd,kind:'mirror',refl:p.refl}],shapes:[{st:'mirror',closed:true,pts:front.concat(back)},{st:'mline',pts:front}]};},
+ info:el=>el.p.Rm?[['f = R/2',fmt(el.p.Rm/2)+' mm']]:[]});
+def('bs',{group:'mir',name:{en:'Beam splitter (plate)',vi:'Bản chia chùm'},color:'#f0d98a',
+ params:[P('D','Length [mm]','Chiều dài [mm]',25,{min:0.5}),P('R','Reflectance (0–1)','Hệ số phản xạ (0–1)',0.5,{min:0,max:1,step:0.01})],
+ geom:p=>({surfs:[{t:'seg',x1:0,y1:-p.D/2,x2:0,y2:p.D/2,kind:'bs',R:p.R}],shapes:[{st:'bs',closed:true,pts:[[-1.5,-p.D/2],[1.5,-p.D/2],[1.5,p.D/2],[-1.5,p.D/2]]},{st:'bsline',pts:[[0,-p.D/2],[0,p.D/2]]}]})});
+def('grating',{group:'glass',name:{en:'Diffraction grating',vi:'Cách tử nhiễu xạ'},color:'#c9a0ff',
+ params:[P('D','Length [mm]','Chiều dài [mm]',25,{min:0.5}),P('lines','Lines per mm','Số vạch / mm',1200,{min:1}),P('m','Order m','Bậc m',1,{int:1,min:-5,max:5}),PS('mode','Mode','Chế độ','R',[['R','Reflection','Phản xạ'],['T','Transmission','Truyền qua']]),P('eff','Efficiency of order m','Hiệu suất bậc m',0.8,{min:0,max:1,step:0.01})],
+ geom:p=>({surfs:[{t:'seg',x1:0,y1:-p.D/2,x2:0,y2:p.D/2,kind:'grating',d:1/p.lines,m:p.m,mode:p.mode,eff:p.eff}],shapes:[{st:'grat',pts:[[0,-p.D/2],[0,p.D/2]]}].concat(Array.from({length:9},(_,i)=>({st:'grat2',pts:[[0,-p.D/2+p.D*i/8],[-3,-p.D/2+p.D*i/8-1.5]]})))})});
+def('prism',{group:'glass',name:{en:'Prism',vi:'Lăng kính'},color:'#7fc8ff',
+ params:[P('apex','Apex angle [°]','Góc chiết quang [°]',60,{min:5,max:150}),P('side','Side length [mm]','Cạnh bên [mm]',40,{min:1}),PG('glass','Glass','Thủy tinh','SF11')],
+ geom(p){const a=p.apex*D2R/2,Ls=p.side;let v=[[0,0],[Ls*Math.cos(a),Ls*Math.sin(a)],[Ls*Math.cos(a),-Ls*Math.sin(a)]];const cx=(v[0][0]+v[1][0]+v[2][0])/3;v=v.map(q=>[q[0]-cx,q[1]]);if(polyArea(v)<0)v.reverse();
+  const surfs=v.map((q,i)=>{const w=v[(i+1)%3];return {t:'seg',x1:q[0],y1:q[1],x2:w[0],y2:w[1],kind:'refract',gpos:p.glass,gneg:'Air'};});
+  return {surfs,shapes:[{st:'glass',closed:true,fill:glassTint(p.glass),pts:v}]};}});
+def('plate',{group:'glass',name:{en:'Window / plane-parallel plate',vi:'Bản mặt song song / cửa sổ'},color:'#7fc8ff',
+ params:[P('t','Thickness [mm]','Độ dày [mm]',5,{min:0.05}),P('H','Height [mm]','Chiều cao [mm]',25,{min:0.5}),PG('glass','Glass','Thủy tinh','N-BK7')],
+ geom:p=>seqLens([{R:0,t:p.t,glass:p.glass,sd:p.H/2},{R:0,t:0,glass:'Air',sd:p.H/2}],-p.t/2)});
+
+/* stops */
+def('aperture',{group:'stop',name:{en:'Iris / aperture / pinhole',vi:'Màn chắn / khẩu độ / pinhole'},color:'#ff8a5c',
+ params:[P('d','Opening diameter [mm]','Đường kính lỗ [mm]',5,{min:0.001}),P('jaw','Jaw length [mm]','Chiều dài hàm [mm]',12,{min:1})],
+ geom:p=>({surfs:[{t:'seg',x1:0,y1:p.d/2,x2:0,y2:p.d/2+p.jaw,kind:'absorb'},{t:'seg',x1:0,y1:-p.d/2,x2:0,y2:-p.d/2-p.jaw,kind:'absorb'}],shapes:[{st:'abs',pts:[[0,p.d/2],[0,p.d/2+p.jaw]]},{st:'abs',pts:[[0,-p.d/2],[0,-p.d/2-p.jaw]]}]})});
+def('block',{group:'stop',name:{en:'Beam block / dump',vi:'Chặn chùm / bẫy chùm'},color:'#ff8a5c',
+ params:[P('D','Length [mm]','Chiều dài [mm]',20,{min:0.5})],
+ geom:p=>({surfs:[{t:'seg',x1:0,y1:-p.D/2,x2:0,y2:p.D/2,kind:'absorb'}],shapes:[{st:'abs',pts:[[0,-p.D/2],[0,p.D/2]]},{st:'abs2',pts:[[0,-p.D/2],[4,-p.D/2+4]]},{st:'abs2',pts:[[0,0],[4,4]]},{st:'abs2',pts:[[0,p.D/2-4],[4,p.D/2]]}]})});
+
+/* detectors */
+def('detector',{group:'det',name:{en:'Detector / screen / fiber',vi:'Đầu thu / màn / sợi quang'},color:'#6dff9a',
+ params:[P('D','Width [mm]','Độ rộng [mm]',20,{min:0.01}),PS('kind','Type','Loại','screen',[['screen','Screen / power meter','Màn / máy đo công suất'],['fiber','Single-mode fiber','Sợi đơn mode']]),
+  P('mfd','Mode-field diameter [µm]','Đường kính trường mode [µm]',6.2,{min:0.1,show:p=>p.kind==='fiber'}),P('na','Fiber NA','NA sợi',0.12,{min:0.01,max:1,show:p=>p.kind==='fiber'}),
+  PS('dir','Count rays travelling','Đếm tia truyền theo','any',[['any','either way','cả hai chiều'],['pos','along +x (local)','theo +x (cục bộ)'],['neg','along −x (local)','theo −x (cục bộ)']]),
+  PB('transp','Transparent (rays continue)','Trong suốt (tia đi tiếp)',false)],
+ geom:p=>({surfs:[{t:'seg',x1:0,y1:-p.D/2,x2:0,y2:p.D/2,kind:'detector',dir:p.dir,transp:p.transp}],shapes:[{st:'det',pts:[[0,-p.D/2],[0,p.D/2]]},{st:'det2',pts:[[0,-p.D/2],[4,-p.D/2]]},{st:'det2',pts:[[0,p.D/2],[4,p.D/2]]}].concat(p.kind==='fiber'?[{st:'body',closed:true,pts:[[0,-2.5],[10,-2.5],[10,2.5],[0,2.5]]},{st:'det2',pts:[[10,0],[22,0]]}]:[])})});
+def('label',{group:'misc',name:{en:'Text label',vi:'Nhãn văn bản'},color:'#aab8d4',
+ params:[PT('text','Text','Nội dung','Label'),P('size','Size [mm]','Cỡ chữ [mm]',6,{min:1})],geom:()=>({surfs:[],shapes:[]})});
+
+/* ---------- scene model ---------- */
+const DEFAULT_SETTINGS={far:2500,maxSeg:60,fresnel:false,gauss:true,heat:false,grid:5,snap:true,labels:true,rayAlpha:0.85,lam0:550,light:false,env:true,pmode:'2d'};
+function defaultsOf(type){const o={};for(const q of DEFS[type].params)o[q.key]=JSON.parse(JSON.stringify(q.def));return o;}
+let _id=1;
+function newEl(type,x,y,rotd,p){const el={id:'e'+(_id++),type,name:'',x:+x||0,y:+y||0,rot:rotd||0,p:Object.assign(defaultsOf(type),p||{})};return el;}
+function geomFor(el){const key=el.type+JSON.stringify(el.p);if(el._gk!==key){el._g=DEFS[el.type].geom(el.p,el);el._gk=key;}return el._g;}
+function boundsOf(el){const g=geomFor(el);let a=1e9,b=-1e9,c=1e9,d=-1e9;const add=(x,y)=>{a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);d=Math.max(d,y);};
+  for(const s of g.shapes)for(const q of s.pts)add(q[0],q[1]);
+  for(const s of g.surfs){if(s.t==='seg'){add(s.x1,s.y1);add(s.x2,s.y2);}else{add(s.vx,-s.sd);add(s.vx,s.sd);add(s.vx+sagAt(s.R,s.k,s.sd),0);}}
+  if(el.type==='label'){const w=el.p.text.length*el.p.size*0.6;add(0,-el.p.size);add(w,el.p.size);}
+  if(a>b){a=-3;b=3;c=-3;d=3;}return {x0:a,x1:b,y0:c,y1:d};}
+function elName(el,sc){if(el.name)return el.name;const same=sc.elements.filter(e=>e.type===el.type);return L(DEFS[el.type].name).split(' (')[0]+(same.length>1?' #'+(same.indexOf(el)+1):'');}
+const deepCopy=o=>JSON.parse(JSON.stringify(o,(k,v)=>k[0]==='_'?undefined:v));
+/* =====================================================================
+   OptiLab Laser — ray tracer, Gaussian-beam ABCD engine, analysis, plots
+   ===================================================================== */
+const EPS=1e-6;
+const Hh={t:0,nx:0,ny:0,ly:0};
+function hitSurf(s,ox,oy,dx,dy,H){
+  const sp=s.sp,rx=ox-s.x,ry=oy-s.y;
+  const lx=s.cs*rx+s.sn*ry,ly=-s.sn*rx+s.cs*ry,ldx=s.cs*dx+s.sn*dy,ldy=-s.sn*dx+s.cs*dy;
+  let t=0,nlx=1,nly=0,hy=0;
+  if(sp.t==='seg'){
+    const ex=sp.x2-sp.x1,ey=sp.y2-sp.y1,den=ldx*ey-ldy*ex;
+    if(Math.abs(den)<1e-12)return false;
+    const qx=sp.x1-lx,qy=sp.y1-ly,tt=(qx*ey-qy*ex)/den,uu=(qx*ldy-qy*ldx)/den;
+    if(tt<=EPS||uu<0||uu>1)return false;
+    t=tt;const Ln=Math.hypot(ex,ey)||1;nlx=-ey/Ln;nly=ex/Ln;hy=ly+tt*ldy;
+  }else{
+    const R=sp.R,sd=sp.sd,ox_=lx-sp.vx;
+    if(R===0){
+      if(Math.abs(ldx)<1e-12)return false;
+      const tt=-ox_/ldx;if(tt<=EPS)return false;
+      const yy=ly+tt*ldy;if(Math.abs(yy)>sd)return false;
+      t=tt;nlx=1;nly=0;hy=yy;
+    }else{
+      const k1=1+sp.k,a=k1*ldx*ldx+ldy*ldy,b=2*(k1*ox_*ldx+ly*ldy-R*ldx),c=k1*ox_*ox_+ly*ly-2*R*ox_;
+      let t1,t2;
+      if(Math.abs(a)<1e-14){if(Math.abs(b)<1e-14)return false;t1=t2=-c/b;}
+      else{const disc=b*b-4*a*c;if(disc<0)return false;const sq=Math.sqrt(disc),q=-0.5*(b+(b<0?-sq:sq));t1=q/a;t2=q!==0?c/q:t1;if(t1>t2){const z=t1;t1=t2;t2=z;}}
+      let found=false;
+      for(const tt of [t1,t2]){
+        if(!(tt>EPS))continue;
+        const xx=ox_+tt*ldx,yy=ly+tt*ldy;
+        if(Math.abs(yy)>sd)continue;
+        if(k1*xx*R>R*R*(1+1e-9))continue;
+        t=tt;hy=yy;const gx=k1*xx-R,gy=yy,gl=Math.hypot(gx,gy)||1,sg=R>0?-1:1;nlx=sg*gx/gl;nly=sg*gy/gl;found=true;break;
+      }
+      if(!found)return false;
+    }
+  }
+  H.t=t;H.nx=s.cs*nlx-s.sn*nly;H.ny=s.sn*nlx+s.cs*nly;H.ly=hy;return true;
+}
+function compileScene(sc){
+  const S=[];
+  for(const el of sc.elements){const D=DEFS[el.type];if(!D||!D.geom)continue;const g=geomFor(el);const a=el.rot*D2R,cs=Math.cos(a),sn=Math.sin(a);
+    for(const sp of g.surfs)S.push({el,sp,cs,sn,x:el.x,y:el.y});}
+  return S;
+}
+/* ---- complex / Gaussian ABCD ---- */
+const cdiv=(a,b)=>{const d=b[0]*b[0]+b[1]*b[1];return [(a[0]*b[0]+a[1]*b[1])/d,(a[1]*b[0]-a[0]*b[1])/d];};
+function gABCD(q,A,Bm,C,Dm){return cdiv([A*q[0]+Bm,A*q[1]],[C*q[0]+Dm,C*q[1]]);}
+function gW(q,g,n){const d=q[0]*q[0]+q[1]*q[1];const im=-(-q[1]/d);const v=g.lam*g.M2/(Math.PI*n*im);return v>0?Math.sqrt(v):NaN;}
+function gR(q){const d=q[0]*q[0]+q[1]*q[1];const re=q[0]/d;return Math.abs(re)<1e-15?Infinity:1/re;}
+const cloneG=g=>g&&{qt:[g.qt[0],g.qt[1]],qs:[g.qs[0],g.qs[1]],lam:g.lam,M2:g.M2};
+function gApply(g,A,Bm,Ct,Cs,Dm){g.qt=gABCD(g.qt,A,Bm,Ct,Dm);g.qs=gABCD(g.qs,A,Bm,Cs,Dm);}
+
+function traceScene(sc){
+  const S=compileScene(sc),set=sc.settings;
+  const st={paths:[],hits:{},chiefHits:{},events:[],lost:{},srcP:{},S};
+  for(const el of sc.elements){const D=DEFS[el.type];if(!D.emit)continue;
+    const rays=D.emit(el);st.srcP[el.id]=rays.reduce((a,r)=>a+r.I,0);
+    for(const r of rays)traceOne(r,S,st,set);
+    if(D.chief&&set.gauss!==false)for(const r of D.chief(el))traceOne(r,S,st,set);}
+  return st;
+}
+function traceOne(r0,S,st,set){
+  const stack=[r0],FAR=set.far||2500,MAXS=set.maxSeg||60,H=Hh;
+  while(stack.length){
+    const r=stack.pop();
+    const path={pts:[r.x,r.y],I:[],lam:r.lam,src:r.src,pu:r.pu,chief:!!r.g,Iref:r.Iref||r.I0||1};
+    if(r.g)path.segs=[];
+    for(let step=0;step<MAXS;step++){
+      let best=null,bt=Infinity,bnx=0,bny=0,bly=0;
+      for(let i=0;i<S.length;i++){const s=S[i];if(hitSurf(s,r.x,r.y,r.dx,r.dy,H)&&H.t<bt){bt=H.t;best=s;bnx=H.nx;bny=H.ny;bly=H.ly;}}
+      if(!best){const ex=r.x+r.dx*FAR,ey=r.y+r.dy*FAR;path.pts.push(ex,ey);path.I.push(r.I);
+        if(r.g)path.segs.push({x0:r.x,y0:r.y,x1:ex,y1:ey,qt:r.g.qt.slice(),qs:r.g.qs.slice(),n:r.n,lam:r.g.lam,M2:r.g.M2,len:FAR,s0:r.s});break;}
+      const px=r.x+r.dx*bt,py=r.y+r.dy*bt;
+      path.pts.push(px,py);path.I.push(r.I);
+      if(r.g){path.segs.push({x0:r.x,y0:r.y,x1:px,y1:py,qt:r.g.qt.slice(),qs:r.g.qs.slice(),n:r.n,lam:r.g.lam,M2:r.g.M2,len:bt,s0:r.s});r.g.qt[0]+=bt;r.g.qs[0]+=bt;}
+      r.opl+=r.n*bt;r.s+=bt;
+      const sp=best.sp,el=best.el,px0=r.x,py0=r.y;
+      r.x=px;r.y=py;
+      const aoi=Math.acos(clamp(Math.abs(r.dx*bnx+r.dy*bny),0,1))*R2D;
+      let cont=true;
+      switch(sp.kind){
+        case 'absorb':if(!r.g&&!sp.edge)st.lost[el.id]=(st.lost[el.id]||0)+r.I;else if(!r.g)st.lost[el.id]=(st.lost[el.id]||0)+r.I;cont=false;break;
+        case 'detector':{
+          const ldx=best.cs*r.dx+best.sn*r.dy;
+          if(sp.dir==='pos'&&ldx<0||sp.dir==='neg'&&ldx>0)break;
+          if(r.g){const g=r.g,nx=Math.cos(el.rot*D2R),ny=Math.sin(el.rot*D2R);const al=r.dx*nx+r.dy*ny,tr=-r.dx*ny+r.dy*nx;
+            (st.chiefHits[el.id]=st.chiefHits[el.id]||[]).push({u:bly,ang:Math.atan2(tr,Math.abs(al)),wt:gW(g.qt,g,r.n),ws:gW(g.qs,g,r.n),Rt:gR(g.qt),Rs:gR(g.qs),lam:r.lam,lamMM:g.lam,s:r.s,src:r.src,M2:g.M2,n:r.n,x:px,y:py,dx:r.dx,dy:r.dy});}
+          else (st.hits[el.id]=st.hits[el.id]||[]).push({u:bly,I:r.I,w2:r.w2,opl:r.opl,n:r.n,x:px,y:py,dx:r.dx,dy:r.dy,lam:r.lam,pu:r.pu,src:r.src,px:px0,py:py0});
+          if(!sp.transp)cont=false;break;}
+        case 'mirror':{
+          const dn=r.dx*bnx+r.dy*bny;
+          if(r.g){const sg=best.sp;if(sg.t==='quad'&&sg.R!==0){const cw=[best.x+best.cs*(sg.vx+sg.R),best.y+best.sn*(sg.vx+sg.R)];const conc=((cw[0]-px)*r.dx+(cw[1]-py)*r.dy)<0;const Rm=Math.abs(sg.R),ca=Math.max(0.05,Math.abs(dn));const sgn=conc?1:-1;
+              gApply(r.g,1,0,-sgn*2/(Rm*ca),-sgn*2*ca/Rm,1);}}
+          r.dx-=2*dn*bnx;r.dy-=2*dn*bny;r.I*=sp.refl;r.w2*=sp.refl;break;}
+        case 'thin':{
+          const f=sp.f;if(!f||!isFinite(f)||Math.abs(f)>1e8)break;
+          const ldx=best.cs*r.dx+best.sn*r.dy,ldy=-best.sn*r.dx+best.cs*r.dy,sgn=ldx>=0?1:-1;
+          const tn=ldy/Math.max(1e-9,Math.abs(ldx))-bly/f,m=1/Math.sqrt(1+tn*tn);const nx_=sgn*m,ny_=tn*m;
+          r.dx=best.cs*nx_-best.sn*ny_;r.dy=best.sn*nx_+best.cs*ny_;r.opl+=Math.sign(f)*(Math.abs(f)-Math.sqrt(f*f+bly*bly));
+          if(r.g)gApply(r.g,1,0,-1/f,-1/f,1);break;}
+        case 'bs':{
+          const R=sp.R,dn=r.dx*bnx+r.dy*bny;
+          if(R>0){const rr=Object.assign({},r);rr.dx=r.dx-2*dn*bnx;rr.dy=r.dy-2*dn*bny;rr.I=r.I*R;rr.w2=r.w2*R;rr.g=cloneG(r.g);if(rr.I>r.I0*1e-4)stack.push(rr);}
+          r.I*=(1-R);r.w2*=(1-R);if(R>=1)cont=false;break;}
+        case 'grating':{
+          const ldx=best.cs*r.dx+best.sn*r.dy,ldy=-best.sn*r.dx+best.cs*r.dy;
+          const trans=sp.mode==='T',eff=sp.eff;
+          if(eff<1){const rr=Object.assign({},r);if(trans){}else{const dn=r.dx*bnx+r.dy*bny;rr.dx=r.dx-2*dn*bnx;rr.dy=r.dy-2*dn*bny;}rr.I=r.I*(1-eff);rr.w2=r.w2*(1-eff);rr.g=cloneG(r.g);if(rr.I>r.I0*1e-4)stack.push(rr);}
+          const kt=ldy+sp.m*r.lam*1e-6/sp.d;
+          if(Math.abs(kt)>=1||eff<=0){cont=false;break;}
+          const kn=Math.sqrt(1-kt*kt)*(trans?Math.sign(ldx)||1:-(Math.sign(ldx)||1));
+          if(r.g){const A=Math.abs(kn)/Math.max(1e-6,Math.abs(ldx));r.g.qt=gABCD(r.g.qt,A,0,0,1/A);}
+          r.dx=best.cs*kn-best.sn*kt;r.dy=best.sn*kn+best.cs*kt;r.I*=eff;r.w2*=eff;break;}
+        case 'refract':{
+          const dnf=r.dx*bnx+r.dy*bny;let n1,n2,Nx,Ny;
+          if(dnf>0){n1=nOf(sp.gneg,r.lam);n2=nOf(sp.gpos,r.lam);Nx=-bnx;Ny=-bny;}else{n1=nOf(sp.gpos,r.lam);n2=nOf(sp.gneg,r.lam);Nx=bnx;Ny=bny;}
+          const ci=-(r.dx*Nx+r.dy*Ny),eta=n1/n2,kk=1-eta*eta*(1-ci*ci);
+          if(kk<0){ // TIR
+            if(r.g){gApply(r.g,1,0,0,0,1);}
+            r.dx+=2*ci*Nx;r.dy+=2*ci*Ny;
+          }else{
+            const ct=Math.sqrt(kk);
+            if(r.g){let Cm=0;if(sp.t==='quad'&&sp.R!==0){const cw=[best.x+best.cs*(sp.vx+sp.R),best.y+best.sn*(sp.vx+sp.R)];const Rv=((cw[0]-px)*r.dx+(cw[1]-py)*r.dy)>0?Math.abs(sp.R):-Math.abs(sp.R);Cm=(n1-n2)/(n2*Rv);}
+              gApply(r.g,1,0,Cm,Cm,n1/n2);}
+            if(set.fresnel){const rs=((n1*ci-n2*ct)/(n1*ci+n2*ct))**2,rp=((n2*ci-n1*ct)/(n2*ci+n1*ct))**2,T=1-(rs+rp)/2;r.I*=T;r.w2*=T;}
+            const f=eta*ci-ct;r.dx=eta*r.dx+f*Nx;r.dy=eta*r.dy+f*Ny;r.n=n2;
+          }
+          break;}
+      }
+      if(r.g)st.events.push({src:r.src,name:el.id,kind:sp.kind,x:px,y:py,aoi,ang:Math.atan2(r.dy,r.dx)*R2D,opl:r.opl,s:r.s});
+      const m=Math.hypot(r.dx,r.dy);r.dx/=m;r.dy/=m;
+      if(!cont||r.I<r.I0*1e-4)break;
+    }
+    st.paths.push(path);
+  }
+}
+
+/* ---------- fiber / Gaussian overlap ---------- */
+function overlap1D(w1,R1,w2,delta,theta,lam){
+  const k=2*Math.PI/lam,c1=[1/(w1*w1),R1===Infinity||!isFinite(R1)?0:k/(2*R1)];
+  const a=[c1[0]+1/(w2*w2),c1[1]],b=[2*delta*c1[0],2*delta*c1[1]+k*theta];
+  const b2=[b[0]*b[0]-b[1]*b[1],2*b[0]*b[1]],e=cdiv(b2,[4*a[0],4*a[1]]);
+  const ex=2*(e[0]-delta*delta*c1[0]);const am=Math.hypot(a[0],a[1]);
+  return 2/(am*w1*w2)*Math.exp(ex);
+}
+/* ---------- detector statistics ---------- */
+function i0e(x){x=Math.abs(x);if(x<3.75){const t=(x/3.75)**2;return Math.exp(-x)*(1+t*(3.5156229+t*(3.0899424+t*(1.2067492+t*(0.2659732+t*(0.0360768+t*0.0045813))))));}const t=3.75/x;return (0.39894228+t*(0.01328592+t*(0.00225319+t*(-0.00157565+t*(0.00916281+t*(-0.02057706+t*(0.02635537+t*(-0.01647633+t*0.00392377))))))))/Math.sqrt(x);}
+function detStats(st,el,set){
+  const hits=st.hits[el.id]||[],ch=(st.chiefHits[el.id]||[])[0]||null,use2=set.pmode!=='1d';
+  const o={n:hits.length,use2,chief:ch,P:0,empty:!hits.length};
+  const a=el.rot*D2R,nx=Math.cos(a),ny=Math.sin(a);
+  if(ch){o.wt=ch.wt;o.ws=ch.ws;o.Rt=ch.Rt;o.Rs=ch.Rs;o.wabcd=Math.sqrt(ch.wt*ch.ws);}
+  if(el.p.kind==='fiber'&&ch){const w2=el.p.mfd*1e-3/2;o.etaT=overlap1D(ch.wt,ch.Rt,w2,ch.u,ch.ang,ch.lamMM);o.etaS=overlap1D(ch.ws,ch.Rs,w2,0,0,ch.lamMM);o.fiber=o.etaT*o.etaS;}
+  if(!hits.length)return o;
+  const wOf=h=>use2?h.w2:h.I;let P=0,su=0,Pi=0;
+  for(const q of hits){const w=wOf(q);P+=w;su+=w*q.u;Pi+=q.I;}
+  o.P=P;o.Pall=Pi;const cm=P>0?su/P:0;o.cm=cm;
+  const ref=use2&&ch?ch.u:cm;o.ref=ref;
+  let s2=0,mx=0,opl0=1e30,opl1=-1e30,sopl=0;
+  for(const q of hits){const w=wOf(q),d=q.u-ref;s2+=w*d*d;mx=Math.max(mx,Math.abs(d));opl0=Math.min(opl0,q.opl);opl1=Math.max(opl1,q.opl);sopl+=w*q.opl;}
+  o.rms=P>0?Math.sqrt(s2/P):0;o.geo=mx;o.w=use2?Math.SQRT2*o.rms:2*o.rms;o.oplMean=P>0?sopl/P:0;o.oplRange=opl1-opl0;
+  const weff=o.wabcd>0?Math.max(o.w,o.wabcd):o.w;o.weff=weff;
+  if(el.p.kind==='fiber'){const na=el.p.na,lim=Math.asin(Math.min(1,na));let ok=0,tot=0;for(const q of hits){const ang=Math.acos(clamp(Math.abs(q.dx*nx+q.dy*ny),0,1));tot+=q.I;if(ang<=lim)ok+=q.I;}o.naFrac=tot>0?ok/tot:0;}
+  // irradiance profile = geometric rays convolved with the diffraction-limited Gaussian (σ = w_abcd/2)
+  const nb=48,sig=o.wabcd>0?Math.sqrt(Math.max(0,o.wabcd*o.wabcd-o.w*o.w))/2:0;const rmax=Math.max(mx*1.08,1.7*weff,1e-9);o.rmax=rmax;
+  const E=new Array(nb).fill(0),xs=[];
+  if(use2){
+    for(let k=0;k<nb;k++){const r=(k+0.5)*rmax/nb;xs.push(r);let sum=0;
+      if(sig>0){for(const q of hits){const rj=Math.abs(q.u-ref);sum+=q.w2*Math.exp(-(r-rj)*(r-rj)/(2*sig*sig))*i0e(r*rj/(sig*sig));}E[k]=sum/(2*Math.PI*sig*sig);}
+      else{const r1=k*rmax/nb,r2=(k+1)*rmax/nb;for(const q of hits){const rj=Math.abs(q.u-ref);if(rj>=r1&&rj<r2)sum+=q.w2;}E[k]=sum/(Math.PI*(r2*r2-r1*r1));}}
+    o.rings=E;o.profX=xs.map(v=>-v).reverse().concat(xs);o.profY=E.slice().reverse().concat(E);o.peak=E[0];
+  }else{
+    const bw=2*rmax/nb;o.profX=[];for(let k=0;k<nb;k++){const x=-rmax+(k+0.5)*bw;o.profX.push(x);let sum=0;
+      if(sig>0){for(const q of hits)sum+=q.I*Math.exp(-((x-(q.u-ref))**2)/(2*sig*sig));E[k]=sum/(sig*Math.sqrt(2*Math.PI));}
+      else{for(const q of hits)if(Math.abs(x-(q.u-ref))<bw/2)sum+=q.I;E[k]=sum/bw;}}
+    o.profY=E;o.peak=Math.max(...E);}
+  // fan + OPD for first source / wavelength
+  const h0=hits[0],sub=hits.filter(q=>q.src===h0.src&&q.lam===h0.lam).sort((p,q)=>p.pu-q.pu);
+  const uc=ch?ch.u:cm;o.fan=sub.map(q=>[q.pu,q.u-uc]);
+  let Cx=0,Cy=0,Pw=0;for(const q of sub){Cx+=q.I*q.x;Cy+=q.I*q.y;Pw+=q.I;}
+  if(Pw>0){Cx/=Pw;Cy/=Pw;
+    // reference surface: Gaussian-beam wavefront (ABCD) through the chief hit; else plane (afocal) / sphere about the centroid
+    let mode='sph',rho=0,cxr=Cx,cyr=Cy,pdx=0,pdy=0,ox=Cx,oy=Cy,entry=false;
+    if(ch&&ch.x!==undefined){ox=ch.x;oy=ch.y;pdx=ch.dx;pdy=ch.dy;const Rr=ch.Rt;
+      if(!isFinite(Rr)||Math.abs(Rr)>1e5)mode='plane';else{rho=Math.abs(Rr);cxr=ox-Rr*pdx;cyr=oy-Rr*pdy;}}
+    else{let mdx=0,mdy=0;for(const q of sub){mdx+=q.I*q.dx;mdy+=q.I*q.dy;}const ml=Math.hypot(mdx,mdy)||1;pdx=mdx/ml;pdy=mdy/ml;
+      let a2=0;for(const q of sub){const t=Math.asin(clamp(q.dx*pdy-q.dy*pdx,-1,1));a2+=q.I*t*t;}
+      if(Math.sqrt(a2/Pw)<2e-4)mode='plane';else{for(const q of sub)rho+=Math.hypot(q.px-Cx,q.py-Cy);rho/=sub.length;entry=true;}}
+    const opd=[];let sw=0,sm=0;
+    for(const q of sub){let s_;
+      if(mode==='plane'){const den=q.dx*pdx+q.dy*pdy;if(Math.abs(den)<1e-9)continue;s_=((ox-q.x)*pdx+(oy-q.y)*pdy)/den;}
+      else{const vx=q.x-cxr,vy=q.y-cyr,b=q.dx*vx+q.dy*vy,cc=vx*vx+vy*vy-rho*rho,disc=b*b-cc;if(disc<0)continue;const r1=-b-Math.sqrt(disc),r2=-b+Math.sqrt(disc);s_=entry?r1:(Math.abs(r1)<Math.abs(r2)?r1:r2);}
+      const v=q.opl+q.n*s_;opd.push([q.pu,v,q.I]);sw+=q.I;sm+=q.I*v;}
+    if(opd.length){const m=sm/sw,lm=h0.lam*1e-6;let v2=0,mn=1e9,mxv=-1e9;o.opd=opd.map(q=>{const w=(q[1]-m)/lm;v2+=q[2]*w*w;mn=Math.min(mn,w);mxv=Math.max(mxv,w);return [q[0],w];});o.opdRms=Math.sqrt(v2/sw);o.opdPV=mxv-mn;o.lamOpd=h0.lam;}
+  }
+  return o;
+}
+
+/* ---------- metrics / optimisation helpers ---------- */
+function metricValue(sc,spec,st){
+  st=st||traceScene(sc);const el=sc.elements.find(e=>e.id===spec.det);if(!el)return NaN;
+  const s=detStats(st,el,sc.settings);
+  switch(spec.kind){
+    case 'rms':return s.empty?1e3:s.rms;
+    case 'w':return s.empty?1e3:s.w;
+    case 'wabcd':return s.wabcd===undefined?1e3:s.wabcd;
+    case 'fiber':return s.fiber===undefined?0:s.fiber;
+    case 'power':return s.P;
+    case 'wfe':return s.opdRms===undefined?1e3:s.opdRms;
+    case 'peak':return s.peak||0;
+  }
+  return NaN;
+}
+function meritOf(v,spec){if(!isFinite(v))return 1e9;if(spec.goal==='max')return -v;if(spec.goal==='target')return Math.abs(v-spec.target);return v;}
+function setVar(sc,id,key,val){const el=sc.elements.find(e=>e.id===id);if(!el)return;if(key==='x'||key==='y'||key==='rot')el[key]=val;else if(key.startsWith('rows.')){const [,i,f]=key.split('.');el.p.rows[+i][f]=val;}else el.p[key]=val;}
+function getVar(sc,id,key){const el=sc.elements.find(e=>e.id===id);if(!el)return NaN;if(key==='x'||key==='y'||key==='rot')return el[key];if(key.startsWith('rows.')){const [,i,f]=key.split('.');return el.p.rows[+i][f];}return el.p[key];}
+
+/* ---------- plotting ---------- */
+function niceStep(range,n){const raw=range/n,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;return (f<1.5?1:f<3?2:f<7?5:10)*p;}
+function themeColors(){const light=document.body.classList.contains('light');return light?{bg:'#fff',fg:'#223',grid:'#dde3ee',mut:'#667'}:{bg:'#0b111c',fg:'#cfd9ec',grid:'#1e2a40',mut:'#7f8fb0'};}
+function setupCanvas(cv){const dpr=window.devicePixelRatio||1,w=cv.clientWidth,hh=cv.clientHeight;if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(hh*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(hh*dpr);}const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);return {c,w,h:hh};}
+function drawPlot(cv,o){
+  if(!cv)return;
+  const {c,w,h:H}=setupCanvas(cv),T=themeColors();c.clearRect(0,0,w,H);c.fillStyle=T.bg;c.fillRect(0,0,w,H);
+  const ml=46,mr=8,mt=16,mb=28,pw=w-ml-mr,ph=H-mt-mb;
+  let x0=1e30,x1=-1e30,y0=1e30,y1=-1e30;
+  for(const s of o.series)for(let i=0;i<s.x.length;i++){if(!isFinite(s.y[i])||!isFinite(s.x[i]))continue;x0=Math.min(x0,s.x[i]);x1=Math.max(x1,s.x[i]);y0=Math.min(y0,s.y[i]);y1=Math.max(y1,s.y[i]);}
+  if(!(x1>x0)){x0=0;x1=1;}if(!(y1>y0)){y0-=1;y1+=1;}
+  if(o.ymin0)y0=Math.min(0,y0);if(o.xmin!==undefined)x0=o.xmin;if(o.xmax!==undefined)x1=o.xmax;
+  const pad=(y1-y0)*0.06;if(!o.ymin0)y0-=pad;y1+=pad;
+  const X=v=>ml+(v-x0)/(x1-x0)*pw,Y=v=>mt+ph-(v-y0)/(y1-y0)*ph;
+  c.font='10px system-ui,sans-serif';c.lineWidth=1;c.strokeStyle=T.grid;c.fillStyle=T.mut;
+  const sx=niceStep(x1-x0,Math.max(2,Math.floor(pw/62))),sy=niceStep(y1-y0,Math.max(2,Math.floor(ph/34)));
+  c.textAlign='center';for(let v=Math.ceil(x0/sx)*sx;v<=x1+1e-9;v+=sx){const px=X(v);c.beginPath();c.moveTo(px,mt);c.lineTo(px,mt+ph);c.stroke();c.fillText(fmt(v,3),px,H-mb+12);}
+  c.textAlign='right';for(let v=Math.ceil(y0/sy)*sy;v<=y1+1e-9;v+=sy){const py=Y(v);c.beginPath();c.moveTo(ml,py);c.lineTo(ml+pw,py);c.stroke();c.fillText(fmt(v,3),ml-4,py+3);}
+  c.strokeStyle=T.mut;c.strokeRect(ml,mt,pw,ph);
+  c.save();c.beginPath();c.rect(ml,mt,pw,ph);c.clip();
+  for(const vl of o.vlines||[]){const px=X(vl.x);c.strokeStyle=vl.color||'rgba(255,200,100,.5)';c.setLineDash([3,3]);c.beginPath();c.moveTo(px,mt);c.lineTo(px,mt+ph);c.stroke();c.setLineDash([]);if(vl.label){c.fillStyle=vl.color||T.mut;c.save();c.translate(px+3,mt+6);c.rotate(Math.PI/2);c.textAlign='left';c.fillText(vl.label,0,0);c.restore();}}
+  for(const s of o.series){c.strokeStyle=s.color||'#4cc2ff';c.fillStyle=s.color||'#4cc2ff';c.lineWidth=s.lw||1.6;
+    if(s.points){for(let i=0;i<s.x.length;i++){if(!isFinite(s.y[i]))continue;c.beginPath();c.arc(X(s.x[i]),Y(s.y[i]),s.r||2.2,0,6.283);c.fill();}}
+    else{c.beginPath();let first=true;for(let i=0;i<s.x.length;i++){if(!isFinite(s.y[i])){first=true;continue;}const px=X(s.x[i]),py=Y(s.y[i]);if(first){c.moveTo(px,py);first=false;}else c.lineTo(px,py);}
+      if(s.dash)c.setLineDash(s.dash);c.stroke();c.setLineDash([]);
+      if(s.fill){c.lineTo(X(s.x[s.x.length-1]),Y(Math.max(y0,0)));c.lineTo(X(s.x[0]),Y(Math.max(y0,0)));c.globalAlpha=.18;c.fill();c.globalAlpha=1;}}}
+  c.restore();
+  c.fillStyle=T.fg;c.textAlign='center';if(o.xlabel)c.fillText(o.xlabel,ml+pw/2,H-2);
+  if(o.ylabel){c.save();c.translate(10,mt+ph/2);c.rotate(-Math.PI/2);c.fillText(o.ylabel,0,0);c.restore();}
+  c.textAlign='left';if(o.title){c.fillStyle=T.fg;c.fillText(o.title,ml+4,11);}
+  let lx=ml+pw-4;c.textAlign='right';for(const s of [...o.series].reverse()){if(!s.label)continue;c.fillStyle=s.color;c.fillText(s.label,lx,11);lx-=c.measureText(s.label).width+10;}
+}
+const CMAP=[[0,0,4],[40,11,84],[101,21,110],[159,42,99],[212,72,66],[245,125,21],[250,193,39],[252,255,164]];
+function cmap(t){t=clamp(t,0,1)*(CMAP.length-1);const i=Math.min(CMAP.length-2,Math.floor(t)),f=t-i,a=CMAP[i],b=CMAP[i+1];return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f];}
+function drawBeamImage(cv,s){
+  if(!cv)return;
+  const {c,w,h:H}=setupCanvas(cv);c.fillStyle='#000';c.fillRect(0,0,w,H);if(!s||(!s.rings&&!s.profY))return;
+  const N=110,tmp=document.createElement('canvas');tmp.width=tmp.height=N;const tc=tmp.getContext('2d'),im=tc.createImageData(N,N);let mx=0;
+  if(s.rings)for(const v of s.rings)mx=Math.max(mx,v);else for(const v of s.profY)mx=Math.max(mx,v);
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=(i+0.5)/N*2-1,y=(j+0.5)/N*2-1;let v;
+    if(s.rings){const r=Math.hypot(x,y);if(r>=1){v=0;}else{const f=r*s.rings.length-0.5,k=clamp(Math.floor(f),0,s.rings.length-2),t=clamp(f-k,0,1);v=s.rings[k]*(1-t)+s.rings[k+1]*t;}}
+    else{const k=clamp(Math.floor((x+1)/2*s.profY.length),0,s.profY.length-1);v=s.profY[k]*Math.exp(-y*y*4);}
+    const col=cmap(mx>0?Math.sqrt(v/mx):0),p=(j*N+i)*4;im.data[p]=col[0];im.data[p+1]=col[1];im.data[p+2]=col[2];im.data[p+3]=255;}
+  tc.putImageData(im,0,0);const sz=Math.min(w,H);c.imageSmoothingEnabled=true;c.drawImage(tmp,(w-sz)/2,(H-sz)/2,sz,sz);
+}
+/* =====================================================================
+   OptiLab Laser — app part 1: state, history, canvas drawing, interaction
+   ===================================================================== */
+let SC={elements:[],settings:Object.assign({},DEFAULT_SETTINGS),vars:[],metric:{det:'',kind:'rms',goal:'min',target:0}};
+let VIEW={ox:400,oy:300,s:2.2};
+let SEL=null,TOOL='select',ST=null,SPACE=false;
+let BG={img:null,x:0,y:0,scale:0.1,opacity:0.5,visible:true,name:''};
+const cv=()=>$('#cv');
+const getEl=id=>SC.elements.find(e=>e.id===id);
+const w2s=(x,y)=>[VIEW.ox+x*VIEW.s,VIEW.oy-y*VIEW.s];
+const s2w=(px,py)=>[(px-VIEW.ox)/VIEW.s,(VIEW.oy-py)/VIEW.s];
+let needTrace=true,needDraw=true,needAna=true;
+function reqTrace(){needTrace=true;needDraw=true;needAna=true;}
+function reqDraw(){needDraw=true;}
+function toast(msg,ms=2600){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),ms);}
+
+/* ---------- history ---------- */
+let UNDO=[],REDO=[],LAST=null;
+const snap=()=>JSON.stringify({elements:SC.elements.map(e=>({id:e.id,type:e.type,name:e.name,x:e.x,y:e.y,rot:e.rot,p:e.p})),settings:SC.settings,vars:SC.vars,metric:SC.metric});
+function commit(){const s=snap();if(LAST!==null&&s!==LAST){UNDO.push(LAST);if(UNDO.length>120)UNDO.shift();REDO=[];}LAST=s;store.set('ol_scene',s);updUndo();}
+function restore(s){const o=JSON.parse(s);SC.elements=o.elements;SC.settings=Object.assign({},DEFAULT_SETTINGS,o.settings);SC.vars=o.vars||[];SC.metric=o.metric||SC.metric;
+  _id=1+Math.max(0,...SC.elements.map(e=>+String(e.id).replace(/\D/g,'')||0));if(!SEL||!getEl(SEL))SEL=null;applyTheme();renderSide();reqTrace();}
+function undo(){if(!UNDO.length)return;REDO.push(snap());const s=UNDO.pop();LAST=s;restore(s);store.set('ol_scene',s);updUndo();}
+function redo(){if(!REDO.length)return;UNDO.push(snap());const s=REDO.pop();LAST=s;restore(s);store.set('ol_scene',s);updUndo();}
+function updUndo(){const u=$('#btnUndo'),r=$('#btnRedo');if(u)u.disabled=!UNDO.length;if(r)r.disabled=!REDO.length;}
+function loadScene(o,fit=true){SC.elements=(o.elements||[]).map(e=>({id:e.id||('e'+(_id++)),type:e.type,name:e.name||'',x:e.x,y:e.y,rot:e.rot||0,p:Object.assign(defaultsOf(e.type),e.p||{})})).filter(e=>DEFS[e.type]);
+  SC.settings=Object.assign({},DEFAULT_SETTINGS,o.settings||{});SC.vars=o.vars||[];SC.metric=o.metric||{det:'',kind:'rms',goal:'min',target:0};
+  _id=1+Math.max(0,...SC.elements.map(e=>+String(e.id).replace(/\D/g,'')||0));SEL=null;UNDO=[];REDO=[];LAST=null;applyTheme();if(fit)fitView();commit();renderSide();reqTrace();}
+function applyTheme(){document.body.classList.toggle('light',!!SC.settings.light);}
+
+/* ---------- view ---------- */
+function fitView(){const c=cv(),w=c.clientWidth,hh=c.clientHeight;if(!SC.elements.length){VIEW={ox:w*0.3,oy:hh/2,s:2.2};return;}
+  let a=1e9,b=-1e9,cc=1e9,d=-1e9;for(const el of SC.elements){const bb=boundsOf(el),n=el.rot*D2R,co=Math.cos(n),si=Math.sin(n);for(const [lx,ly] of [[bb.x0,bb.y0],[bb.x1,bb.y0],[bb.x0,bb.y1],[bb.x1,bb.y1]]){const x=el.x+co*lx-si*ly,y=el.y+si*lx+co*ly;a=Math.min(a,x);b=Math.max(b,x);cc=Math.min(cc,y);d=Math.max(d,y);}}
+  const pw=Math.max(40,b-a),ph=Math.max(40,d-cc),s=Math.min((w-120)/pw,(hh-120)/ph,60);VIEW.s=clamp(s,0.05,60);VIEW.ox=w/2-(a+b)/2*VIEW.s;VIEW.oy=hh/2+(cc+d)/2*VIEW.s;reqDraw();}
+function zoomAt(px,py,f){const [wx,wy]=s2w(px,py);VIEW.s=clamp(VIEW.s*f,0.03,500);VIEW.ox=px-wx*VIEW.s;VIEW.oy=py+wy*VIEW.s;reqDraw();}
+
+/* ---------- element ops ---------- */
+function addElement(type,x,y,rotd,p,select=true){
+  if(x===undefined){const c=cv();[x,y]=s2w(c.clientWidth/2,c.clientHeight/2);if(SC.settings.snap){x=Math.round(x/SC.settings.grid)*SC.settings.grid;y=Math.round(y/SC.settings.grid)*SC.settings.grid;}}
+  const el=newEl(type,+x.toFixed(3),+y.toFixed(3),rotd||0,p);SC.elements.push(el);if(select)SEL=el.id;commit();renderSide();reqTrace();return el;}
+function delSel(){if(!SEL)return;SC.elements=SC.elements.filter(e=>e.id!==SEL);SC.vars=SC.vars.filter(v=>v.id!==SEL);SEL=null;commit();renderSide();reqTrace();}
+function dupSel(){const el=getEl(SEL);if(!el)return;const n=newEl(el.type,el.x+10,el.y-10,el.rot,deepCopy(el.p));n.name=el.name;SC.elements.push(n);SEL=n.id;commit();renderSide();reqTrace();}
+function select(id){if(SEL===id)return;SEL=id;renderSide(true);reqDraw();}
+
+/* ---------- drawing ---------- */
+const STY={
+ glass:(T)=>({fill:null,stroke:'#7fc8ff',lw:1.4}),mirror:{fill:'#6f7b8f',stroke:'#dfe7f3',lw:1},mline:{stroke:'#ffffff',lw:2.2},
+ thin:{stroke:'#5ef2c8',lw:2},bs:{fill:'rgba(240,217,138,.18)',stroke:'#f0d98a',lw:1},bsline:{stroke:'#f0d98a',lw:1,dash:[4,3]},
+ grat:{stroke:'#c9a0ff',lw:2.5},grat2:{stroke:'#c9a0ff',lw:1},det:{stroke:'#6dff9a',lw:3},det2:{stroke:'#6dff9a',lw:1.4},
+ abs:{stroke:'#ff8a5c',lw:3.5},abs2:{stroke:'#ff8a5c',lw:1.2},line:{stroke:'#ffffff',lw:1.5},body:{fill:'rgba(150,170,200,.25)',stroke:'#9fb0cc',lw:1},src:{fill:'rgba(70,86,120,.9)',stroke:'#fff',lw:1.4}};
+function draw(){
+  const {c,w,h:H}=setupCanvas(cv()),T=themeColors(),light=document.body.classList.contains('light');
+  c.fillStyle=light?'#f6f8fc':'#080d16';c.fillRect(0,0,w,H);
+  if(BG.img&&BG.visible){c.save();c.globalAlpha=BG.opacity;const [sx,sy]=w2s(BG.x,BG.y);c.drawImage(BG.img,sx,sy,BG.img.width*BG.scale*VIEW.s,BG.img.height*BG.scale*VIEW.s);c.restore();}
+  if(SC.settings.heat&&ST)drawHeat(c,w,H,light);
+  // grid
+  let g=SC.settings.grid||5;while(g*VIEW.s<9)g*=5;const col=light?'rgba(30,50,90,':'rgba(120,150,200,';
+  const [wx0,wy1]=s2w(0,0),[wx1,wy0]=s2w(w,H);c.lineWidth=1;
+  for(let x=Math.floor(wx0/g)*g;x<=wx1;x+=g){const px=Math.round(VIEW.ox+x*VIEW.s)+.5,mj=Math.abs(Math.round(x/g))%5===0;c.strokeStyle=col+(mj?'.16)':'.07)');c.beginPath();c.moveTo(px,0);c.lineTo(px,H);c.stroke();}
+  for(let y=Math.floor(wy0/g)*g;y<=wy1;y+=g){const py=Math.round(VIEW.oy-y*VIEW.s)+.5,mj=Math.abs(Math.round(y/g))%5===0;c.strokeStyle=col+(mj?'.16)':'.07)');c.beginPath();c.moveTo(0,py);c.lineTo(w,py);c.stroke();}
+  c.strokeStyle=col+'.35)';c.beginPath();c.moveTo(VIEW.ox+.5,0);c.lineTo(VIEW.ox+.5,H);c.moveTo(0,VIEW.oy+.5);c.lineTo(w,VIEW.oy+.5);c.stroke();
+  // Gaussian envelope
+  if(ST&&SC.settings.env&&SC.settings.gauss!==false){
+    for(const p of ST.paths){if(!p.chief)continue;const [r,gg,b]=lamRGB(p.lam);
+      for(const sg of p.segs){const dx=(sg.x1-sg.x0)/sg.len,dy=(sg.y1-sg.y0)/sg.len,nx=-dy,ny=dx,N=Math.max(2,Math.min(40,Math.ceil(sg.len*VIEW.s/12)));const up=[],dn=[];let ok=true;
+        for(let k=0;k<=N;k++){const z=Math.min(sg.len,sg.len*k/N),q=[sg.qt[0]+z,sg.qt[1]];let ww=gW(q,{lam:sg.lam,M2:sg.M2},sg.n);if(!isFinite(ww)){ok=false;break;}const px=sg.x0+dx*z,py=sg.y0+dy*z;up.push(w2s(px+nx*ww,py+ny*ww));dn.push(w2s(px-nx*ww,py-ny*ww));}
+        if(!ok)continue;c.beginPath();up.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));for(let i=dn.length-1;i>=0;i--)c.lineTo(dn[i][0],dn[i][1]);c.closePath();c.fillStyle=`rgba(${r},${gg},${b},.13)`;c.fill();
+        c.strokeStyle=`rgba(${r},${gg},${b},.55)`;c.lineWidth=1;c.beginPath();up.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.stroke();c.beginPath();dn.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.stroke();}}
+  }
+  // rays
+  if(ST){c.save();c.globalCompositeOperation=light?'source-over':'lighter';c.lineWidth=1.25;c.lineCap='round';const ra=SC.settings.rayAlpha;
+    for(const p of ST.paths){if(p.chief)continue;const [r,gg,b]=lamRGB(p.lam),pts=p.pts;
+      for(let i=0;i<p.I.length;i++){const a=clamp(0.14+0.86*p.I[i]/p.Iref,0.05,1)*ra*(light?0.9:0.75);c.strokeStyle=`rgba(${r},${gg},${b},${a.toFixed(3)})`;c.beginPath();const a0=w2s(pts[2*i],pts[2*i+1]),a1=w2s(pts[2*i+2],pts[2*i+3]);c.moveTo(a0[0],a0[1]);c.lineTo(a1[0],a1[1]);c.stroke();}}
+    c.restore();}
+  // elements
+  for(const el of SC.elements)drawElement(c,el,el.id===SEL,light);
+  // overlays
+  drawOverlay(c,w,H,T);
+}
+function pathShape(c,el,pts,closed){const a=el.rot*D2R,co=Math.cos(a),si=Math.sin(a);c.beginPath();pts.forEach((q,i)=>{const x=el.x+co*q[0]-si*q[1],y=el.y+si*q[0]+co*q[1],s=w2s(x,y);i?c.lineTo(s[0],s[1]):c.moveTo(s[0],s[1]);});if(closed)c.closePath();}
+function drawElement(c,el,sel,light){
+  const D=DEFS[el.type],g=geomFor(el);c.lineJoin='round';c.lineCap='round';
+  if(el.type==='label'){const s=w2s(el.x,el.y);c.save();c.translate(s[0],s[1]);c.rotate(-el.rot*D2R);c.fillStyle=sel?'#4cc2ff':(light?'#223':'#cfd9ec');c.font=`${Math.max(8,el.p.size*VIEW.s)}px system-ui`;c.fillText(el.p.text,0,0);c.restore();return;}
+  const lam0=el.type==='laser'||el.type==='pointsrc'||el.type==='collim'?parseLams(el.p.lam)[0]:0;
+  if(sel){c.save();c.strokeStyle='rgba(76,194,255,.45)';c.lineWidth=7;for(const sh of g.shapes){pathShape(c,el,sh.pts,sh.closed);c.stroke();}c.restore();}
+  for(const sh of g.shapes){let st=STY[sh.st]||STY.line;if(typeof st==='function')st=st();
+    pathShape(c,el,sh.pts,sh.closed);
+    if(sh.closed){c.fillStyle=sh.fill||st.fill||'transparent';if(c.fillStyle!=='transparent'&&(sh.fill||st.fill))c.fill();}
+    let stroke=st.stroke;if(sh.st==='src'&&lam0){const [r,gg,b]=lamRGB(lam0);stroke=`rgb(${r},${gg},${b})`;}
+    if(light&&(stroke==='#ffffff'||stroke==='#dfe7f3'))stroke='#334';
+    c.strokeStyle=stroke;c.lineWidth=st.lw;c.setLineDash(st.dash||[]);c.stroke();c.setLineDash([]);}
+  // quad outlines for lenses (already in glass shape) — mirror front handled in shapes
+  if(sh_hasNoShapes(g)){}
+  if(SC.settings.labels){const bb=boundsOf(el),s=w2s(...rot(el,(bb.x0+bb.x1)/2,bb.y1));c.fillStyle=light?'#445':'#8a99b5';c.font='11px system-ui';c.textAlign='center';c.fillText(elName(el,SC),s[0],s[1]-8);c.textAlign='left';}
+  if(sel){const bb=boundsOf(el),pad=4/VIEW.s;const pts=[[bb.x0-pad,bb.y0-pad],[bb.x1+pad,bb.y0-pad],[bb.x1+pad,bb.y1+pad],[bb.x0-pad,bb.y1+pad]];c.strokeStyle='#4cc2ff';c.lineWidth=1;c.setLineDash([4,3]);pathShape(c,el,pts,true);c.stroke();c.setLineDash([]);
+    const hp=rotHandle(el),o=w2s(...rot(el,(bb.x0+bb.x1)/2,bb.y1+pad)),hs=w2s(hp[0],hp[1]);c.beginPath();c.moveTo(o[0],o[1]);c.lineTo(hs[0],hs[1]);c.stroke();c.fillStyle='#4cc2ff';c.beginPath();c.arc(hs[0],hs[1],5,0,6.283);c.fill();
+    const so=w2s(el.x,el.y);c.strokeStyle='#ffb454';c.beginPath();c.moveTo(so[0]-5,so[1]);c.lineTo(so[0]+5,so[1]);c.moveTo(so[0],so[1]-5);c.lineTo(so[0],so[1]+5);c.stroke();}
+}
+function sh_hasNoShapes(){return false;}
+function rotHandle(el){const bb=boundsOf(el);return rot(el,(bb.x0+bb.x1)/2,bb.y1+4/VIEW.s+24/VIEW.s);}
+function drawOverlay(c,w,H,T){
+  // scale bar
+  let L=1;const target=110/VIEW.s;const pw=Math.pow(10,Math.floor(Math.log10(target)));L=[1,2,5,10].map(m=>m*pw).filter(v=>v<=target*1.2).pop()||pw;
+  const px=L*VIEW.s;c.strokeStyle=T.fg;c.fillStyle=T.fg;c.lineWidth=2;c.beginPath();c.moveTo(14,H-18);c.lineTo(14+px,H-18);c.moveTo(14,H-22);c.lineTo(14,H-14);c.moveTo(14+px,H-22);c.lineTo(14+px,H-14);c.stroke();c.font='11px system-ui';c.fillText(fmt(L,3)+' mm',14,H-26);
+  if(RULER){const a=w2s(RULER.x0,RULER.y0),b=w2s(RULER.x1,RULER.y1);c.strokeStyle='#ffb454';c.lineWidth=2;c.setLineDash([6,4]);c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();c.setLineDash([]);
+    const d=Math.hypot(RULER.x1-RULER.x0,RULER.y1-RULER.y0),ang=Math.atan2(RULER.y1-RULER.y0,RULER.x1-RULER.x0)*R2D;c.fillStyle='#ffb454';c.font='bold 12px system-ui';c.fillText(`${fmt(d,5)} mm  ∠${fmt(ang,4)}°  Δx ${fmt(RULER.x1-RULER.x0,4)}  Δy ${fmt(RULER.y1-RULER.y0,4)}`,(a[0]+b[0])/2+8,(a[1]+b[1])/2-8);}
+  if(CAL){c.fillStyle='#ff5e9a';c.strokeStyle='#ff5e9a';c.lineWidth=2;const a=w2s(CAL.x0,CAL.y0);c.beginPath();c.arc(a[0],a[1],5,0,6.283);c.fill();if(CAL.x1!==undefined){const b=w2s(CAL.x1,CAL.y1);c.beginPath();c.arc(b[0],b[1],5,0,6.283);c.fill();c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();}}
+}
+function drawHeat(c,w,H,light){
+  const N=Math.max(60,Math.round(w/4)),M=Math.round(N*H/w),cw=w/N,ch=H/M,grid=new Float32Array(N*M);
+  for(const p of ST.paths){if(p.chief)continue;for(let i=0;i<p.I.length;i++){const x0=p.pts[2*i],y0=p.pts[2*i+1],x1=p.pts[2*i+2],y1=p.pts[2*i+3];const a=w2s(x0,y0),b=w2s(x1,y1);
+    let L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<0.5)continue;if(L>4000){const k=4000/L;b[0]=a[0]+(b[0]-a[0])*k;b[1]=a[1]+(b[1]-a[1])*k;L=4000;}
+    const steps=Math.ceil(L/(cw*0.5));for(let k=0;k<=steps;k++){const t=k/steps,gx=Math.floor((a[0]+(b[0]-a[0])*t)/cw),gy=Math.floor((a[1]+(b[1]-a[1])*t)/ch);if(gx>=0&&gx<N&&gy>=0&&gy<M)grid[gy*N+gx]+=p.I[i]*L/steps;}}}
+  let mx=0;for(let i=0;i<grid.length;i++)mx=Math.max(mx,grid[i]);if(mx<=0)return;
+  const tmp=HEATC||(HEATC=document.createElement('canvas'));tmp.width=N;tmp.height=M;const t=tmp.getContext('2d'),im=t.createImageData(N,M);
+  for(let i=0;i<grid.length;i++){const v=Math.pow(grid[i]/mx,0.45),col=cmap(v);im.data[4*i]=col[0];im.data[4*i+1]=col[1];im.data[4*i+2]=col[2];im.data[4*i+3]=Math.round(255*Math.min(1,v*1.6)*0.85);}
+  t.putImageData(im,0,0);c.save();c.imageSmoothingEnabled=true;c.globalAlpha=0.9;c.drawImage(tmp,0,0,w,H);c.restore();
+}
+let HEATC=null,RULER=null,CAL=null;
+
+/* ---------- interaction ---------- */
+function pick(wx,wy){let best=null,ba=1e18;const tol=7/VIEW.s;
+  for(let i=SC.elements.length-1;i>=0;i--){const el=SC.elements[i],bb=boundsOf(el),a=-el.rot*D2R,co=Math.cos(a),si=Math.sin(a),dx=wx-el.x,dy=wy-el.y,lx=co*dx-si*dy,ly=si*dx+co*dy;
+    if(lx>=bb.x0-tol&&lx<=bb.x1+tol&&ly>=bb.y0-tol&&ly<=bb.y1+tol){const ar=(bb.x1-bb.x0+2*tol)*(bb.y1-bb.y0+2*tol)*(el.id===SEL?0.5:1);if(ar<ba){ba=ar;best=el;}}}
+  return best;}
+let DRAG=null;
+function setTool(t){TOOL=t;$$('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.tool===t));cv().style.cursor=t==='pan'?'grab':(t==='select'?'default':'crosshair');if(t!=='ruler')RULER=null;if(t!=='calib')CAL=null;reqDraw();}
+function initCanvas(){
+  const c=cv();
+  c.addEventListener('contextmenu',e=>e.preventDefault());
+  c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);const r=c.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,[wx,wy]=s2w(px,py);
+    if(e.button===1||e.button===2||TOOL==='pan'||SPACE){DRAG={t:'pan',px,py,ox:VIEW.ox,oy:VIEW.oy};c.style.cursor='grabbing';return;}
+    if(TOOL==='ruler'){RULER={x0:wx,y0:wy,x1:wx,y1:wy};DRAG={t:'ruler'};return;}
+    if(TOOL==='calib'){if(!CAL||CAL.x1!==undefined){CAL={x0:wx,y0:wy};toast(B('Click the second reference point','Nhấp điểm tham chiếu thứ hai'));}else{CAL.x1=wx;CAL.y1=wy;doCalibrate();}reqDraw();return;}
+    const sel=SEL&&getEl(SEL);
+    if(sel&&DEFS[sel.type].geom){const hp=w2s(...rotHandle(sel));if(Math.hypot(px-hp[0],py-hp[1])<10){DRAG={t:'rot',el:sel,a0:Math.atan2(wy-sel.y,wx-sel.x)*R2D,r0:sel.rot};return;}}
+    const hit=pick(wx,wy);
+    if(hit){select(hit.id);DRAG={t:'move',el:hit,dx:wx-hit.x,dy:wy-hit.y,moved:false};}
+    else{select(null);DRAG={t:'pan',px,py,ox:VIEW.ox,oy:VIEW.oy};}
+  });
+  c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,[wx,wy]=s2w(px,py);
+    $('#coord').textContent=`x ${wx.toFixed(2)}  y ${wy.toFixed(2)} mm   ×${VIEW.s.toFixed(2)} px/mm`;
+    if(!DRAG)return;
+    if(DRAG.t==='pan'){VIEW.ox=DRAG.ox+px-DRAG.px;VIEW.oy=DRAG.oy+py-DRAG.py;reqDraw();}
+    else if(DRAG.t==='ruler'){RULER.x1=wx;RULER.y1=wy;reqDraw();}
+    else if(DRAG.t==='move'){let x=wx-DRAG.dx,y=wy-DRAG.dy;const sn=SC.settings.snap!==e.altKey;if(sn){const g=SC.settings.grid;x=Math.round(x/g)*g;y=Math.round(y/g)*g;}
+      if(x!==DRAG.el.x||y!==DRAG.el.y){DRAG.el.x=+x.toFixed(3);DRAG.el.y=+y.toFixed(3);DRAG.moved=true;syncPos();reqTrace();}}
+    else if(DRAG.t==='rot'){let a=DRAG.r0+(Math.atan2(wy-DRAG.el.y,wx-DRAG.el.x)*R2D-DRAG.a0);const stp=e.shiftKey?15:(e.altKey?0.1:1);a=Math.round(a/stp)*stp;DRAG.el.rot=+(((a%360)+540)%360-180).toFixed(2);syncPos();reqTrace();}
+  });
+  const up=e=>{if(DRAG){if(DRAG.t==='move'||DRAG.t==='rot')commit();if(DRAG.t==='pan')c.style.cursor=TOOL==='pan'?'grab':'default';DRAG=null;}};
+  c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
+  c.addEventListener('wheel',e=>{e.preventDefault();const r=c.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,Math.pow(1.0015,-e.deltaY));},{passive:false});
+  c.addEventListener('dragover',e=>e.preventDefault());
+  c.addEventListener('drop',e=>{e.preventDefault();const t=e.dataTransfer.getData('text/plain');if(!DEFS[t])return;const r=c.getBoundingClientRect();let [x,y]=s2w(e.clientX-r.left,e.clientY-r.top);if(SC.settings.snap){x=Math.round(x/SC.settings.grid)*SC.settings.grid;y=Math.round(y/SC.settings.grid)*SC.settings.grid;}addElement(t,x,y);});
+  window.addEventListener('keydown',e=>{
+    const tg=e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT'){if(e.key==='Escape')e.target.blur();return;}
+    const k=e.key.toLowerCase();
+    if(e.key===' '){SPACE=true;e.preventDefault();return;}
+    if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?redo():undo();return;}
+    if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();redo();return;}
+    if((e.ctrlKey||e.metaKey)&&k==='d'){e.preventDefault();dupSel();return;}
+    if(e.key==='Delete'||e.key==='Backspace'){delSel();e.preventDefault();return;}
+    if(k==='r'&&SEL){const el=getEl(SEL);el.rot=((el.rot+(e.shiftKey?-15:15)+540)%360)-180;commit();syncPos();reqTrace();return;}
+    if(k==='f'){fitView();return;}
+    if(k==='g'){SC.settings.snap=!SC.settings.snap;toast(B('Snap to grid: ','Bắt lưới: ')+(SC.settings.snap?'ON':'OFF'));return;}
+    if(k==='?'||k==='h'){toggleGuide();return;}
+    if(k==='v')setTool('select');if(k==='m')setTool('ruler');if(k==='p')setTool('pan');
+    if(e.key==='Escape'){select(null);closeModal();return;}
+    if(e.key.startsWith('Arrow')&&SEL){e.preventDefault();const el=getEl(SEL),st=e.altKey?0.1:(e.shiftKey?1:SC.settings.grid);if(e.key==='ArrowLeft')el.x-=st;if(e.key==='ArrowRight')el.x+=st;if(e.key==='ArrowUp')el.y+=st;if(e.key==='ArrowDown')el.y-=st;el.x=+el.x.toFixed(3);el.y=+el.y.toFixed(3);commit();syncPos();reqTrace();}
+  });
+  window.addEventListener('keyup',e=>{if(e.key===' ')SPACE=false;});
+  new ResizeObserver(()=>{reqDraw();needAna=true;}).observe(c);
+}
+async function doCalibrate(){
+  const d=Math.hypot(CAL.x1-CAL.x0,CAL.y1-CAL.y0);if(d<1e-6){CAL=null;return;}
+  const v=await askNumber(B('Real distance between the two points [mm]','Khoảng cách thực giữa hai điểm [mm]'),d);
+  if(v&&v>0){const f=v/d;if(BG.img){BG.x=CAL.x0+(BG.x-CAL.x0)*f;BG.y=CAL.y0+(BG.y-CAL.y0)*f;BG.scale*=f;toast(B('Image calibrated: ','Đã hiệu chỉnh ảnh: ')+BG.scale.toPrecision(4)+' mm/px');}
+    else toast(B('Load a background image first','Hãy tải ảnh nền trước'));}
+  CAL=null;renderSide();reqDraw();
+}
+
+/* ---------- main loop ---------- */
+function frame(){
+  if(needTrace){needTrace=false;try{ST=traceScene(SC);}catch(err){console.error(err);ST=null;}}
+  if(needDraw){needDraw=false;draw();}
+  if(needAna){needAna=false;if(typeof updateAnalysis==='function')updateAnalysis();}
+  requestAnimationFrame(frame);
+}
+/* =====================================================================
+   OptiLab Laser — app part 2: panels (palette, properties, analysis, optimise)
+   ===================================================================== */
+let TAB=store.get('ol_tab','props'),ANDET=null;
+/* ---------- modal ---------- */
+function openModal(title,body,btns){const m=$('#modal');m.innerHTML='';const box=h('div',{class:'mbox'},h('div',{class:'mh'},h('b',null,title),h('button',{class:'x',onclick:closeModal},'✕')),h('div',{class:'mb'},body),h('div',{class:'mf'},(btns||[]).map(b=>h('button',{class:b.cls||'',onclick:b.fn},b.t))));m.appendChild(box);m.classList.add('open');}
+function closeModal(){const m=$('#modal');if(m)m.classList.remove('open');}
+function askNumber(msg,def){return new Promise(res=>{const inp=h('input',{type:'number',step:'any',value:def!==undefined?+(+def).toPrecision(6):'',style:'width:100%'});
+  const ok=()=>{closeModal();res(parseFloat(inp.value));};inp.addEventListener('keydown',e=>{if(e.key==='Enter')ok();});
+  openModal(B('Input','Nhập giá trị'),h('div',null,h('p',null,msg),inp),[{t:'OK',cls:'pri',fn:ok},{t:B('Cancel','Hủy'),fn:()=>{closeModal();res(NaN);}}]);setTimeout(()=>inp.focus(),50);});}
+
+/* ---------- palette ---------- */
+function iconFor(type){
+  const el=newEl(type,0,0,0),g=geomFor(el);_id--;let a=1e9,b=-1e9,c=1e9,d=-1e9;const add=(x,y)=>{a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);d=Math.max(d,y);};
+  const polys=[];for(const s of g.shapes){polys.push({pts:s.pts,closed:s.closed,st:s.st});s.pts.forEach(q=>add(q[0],q[1]));}
+  for(const s of g.surfs){if(s.t==='quad'){const ap=arcPts(s.vx,s.R,s.k,s.sd,10);polys.push({pts:ap,st:'line'});ap.forEach(q=>add(q[0],q[1]));}else if(!g.shapes.length){polys.push({pts:[[s.x1,s.y1],[s.x2,s.y2]],st:'line'});add(s.x1,s.y1);add(s.x2,s.y2);}}
+  if(a>b){a=-3;b=3;c=-3;d=3;}if(type==='label'){a=0;b=10;c=-5;d=5;}
+  const w=Math.max(b-a,d-c,1)*1.15,cx=(a+b)/2,cy=(c+d)/2,col=DEFS[type].color,S=30;
+  const P=q=>`${((q[0]-cx)/w*S+S/2).toFixed(1)},${(S/2-(q[1]-cy)/w*S).toFixed(1)}`;
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox',`0 0 ${S} ${S}`);svg.setAttribute('width',S);svg.setAttribute('height',S);
+  svg.innerHTML=type==='label'?`<text x="4" y="21" font-size="16" fill="${col}">Aa</text>`:polys.map(p=>`<${p.closed?'polygon':'polyline'} points="${p.pts.map(P).join(' ')}" fill="${p.closed?col+'33':'none'}" stroke="${col}" stroke-width="1.4" stroke-linejoin="round"/>`).join('');
+  return svg;}
+function renderPalette(){
+  const box=$('#palette');box.innerHTML='';
+  box.append(h('div',{class:'ptitle'},B('Components','Linh kiện')),h('div',{class:'phint'},B('Click to add · or drag onto canvas','Nhấp để thêm · hoặc kéo thả vào vùng vẽ')));
+  for(const [gk,gn] of GROUPS){const items=Object.values(DEFS).filter(d=>d.group===gk);if(!items.length)continue;
+    box.append(h('div',{class:'pgrp'},L(gn)));
+    for(const d of items){const b=h('button',{class:'pitem',draggable:'true',title:L(d.name),onclick:()=>addElement(d.type)},iconFor(d.type),h('span',null,L(d.name)));
+      b.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',d.type);});box.append(b);}}
+}
+
+/* ---------- side tabs ---------- */
+const TABS=[['props',B('Properties','Thuộc tính')],['ana',B('Analysis','Phân tích')],['opt',B('Optimise','Tối ưu')],['calc',B('Calculators','Máy tính')]];
+function renderSide(keep){
+  const tb=$('#tabs');tb.innerHTML='';for(const [k,n] of [['props',B('Properties','Thuộc tính')],['ana',B('Analysis','Phân tích')],['opt',B('Optimise','Tối ưu')],['calc',B('Calc','Công cụ')]])tb.append(h('button',{class:TAB===k?'on':'',onclick:()=>{TAB=k;store.set('ol_tab',k);renderSide();}},n));
+  const body=$('#sidebody');const sc=keep?body.scrollTop:0;body.innerHTML='';
+  if(TAB==='props')renderProps(body);else if(TAB==='ana')renderAnalysis(body);else if(TAB==='opt')renderOptimize(body);else renderCalc(body);
+  body.scrollTop=sc;needAna=true;
+}
+/* ---------- properties ---------- */
+const fnum=v=>isNum(v)?+(+v).toFixed(6):v;
+function varBtn(id,key){const on=SC.vars.some(v=>v.id===id&&v.key===key);return h('button',{class:'vbtn'+(on?' on':''),title:B('Use as optimisation variable','Dùng làm biến tối ưu'),onclick:e=>{toggleVar(id,key);e.target.classList.toggle('on',SC.vars.some(v=>v.id===id&&v.key===key));}},'V');}
+function toggleVar(id,key){const i=SC.vars.findIndex(v=>v.id===id&&v.key===key);if(i>=0){SC.vars.splice(i,1);commit();return;}
+  const val=getVar(SC,id,key);let min,max;if(key==='x'||key==='y'){min=val-20;max=val+20;}else if(key==='rot'){min=val-10;max=val+10;}else{const a=val*0.5,b=val*1.5;min=Math.min(a,b);max=Math.max(a,b);if(val===0){min=-5;max=5;}}
+  SC.vars.push({id,key,min:+min.toFixed(4),max:+max.toFixed(4),tol:+(Math.abs(val)*0.01||0.01).toFixed(4)});commit();}
+function numRow(label,get,set,o={}){
+  const inp=h('input',{type:'number',step:o.step||'any',value:fnum(get())});
+  inp.addEventListener('input',()=>{let v=parseFloat(inp.value);if(!isFinite(v))return;if(o.int)v=Math.round(v);if(o.min!==undefined)v=Math.max(o.min,v);if(o.max!==undefined)v=Math.min(o.max,v);set(v);reqTrace();refreshInfo();});
+  inp.addEventListener('change',()=>commit());
+  inp.dataset.sync=o.sync||'';
+  return h('div',{class:'row'},h('label',null,label),inp,o.vk?varBtn(o.id,o.vk):h('span',{class:'vph'}));}
+function refreshInfo(){const el=getEl(SEL),b=$('#infoBox');if(!el||!b)return;b.innerHTML='';const D=DEFS[el.type];if(D.info)for(const [k,v] of D.info(el,SC.settings))b.append(h('div',{class:'irow'},h('span',null,k),h('b',null,v)));}
+function syncPos(){const el=getEl(SEL);if(!el)return;for(const k of ['x','y','rot']){const i=$(`input[data-sync="${k}"]`);if(i&&document.activeElement!==i)i.value=fnum(el[k]);}needAna=true;}
+function glassList(){if(!$('#glasslist')){const dl=h('datalist',{id:'glasslist'},GLASS_NAMES.map(g=>h('option',{value:g})));document.body.append(dl);}}
+function renderProps(box){
+  const el=getEl(SEL);if(!el){renderSceneInfo(box);return;}
+  const D=DEFS[el.type];glassList();
+  box.append(h('div',{class:'hdr'},iconFor(el.type),h('div',{class:'ht'},h('b',null,L(D.name)),h('small',null,el.id)),h('button',{class:'sm',title:'Ctrl+D',onclick:dupSel},'⧉'),h('button',{class:'sm danger',title:'Del',onclick:delSel},'🗑')));
+  const nm=h('input',{type:'text',value:el.name,placeholder:elName(Object.assign({},el,{name:''}),SC)});nm.addEventListener('input',()=>{el.name=nm.value;reqDraw();});nm.addEventListener('change',commit);
+  box.append(h('div',{class:'row'},h('label',null,B('Name','Tên')),nm,h('span',{class:'vph'})));
+  box.append(h('div',{class:'sec'},B('Placement','Vị trí & hướng')));
+  box.append(numRow(B('x [mm]','x [mm]'),()=>el.x,v=>el.x=v,{sync:'x',vk:'x',id:el.id}),numRow(B('y [mm]','y [mm]'),()=>el.y,v=>el.y=v,{sync:'y',vk:'y',id:el.id}),numRow(B('Angle [°] (CCW)','Góc [°] (ngược chiều kim đồng hồ)'),()=>el.rot,v=>el.rot=v,{sync:'rot',vk:'rot',id:el.id}));
+  box.append(h('div',{class:'sec'},B('Parameters','Thông số')));
+  for(const q of D.params){if(q.show&&!q.show(el.p))continue;
+    if(q.type==='num')box.append(numRow(L(q.label),()=>el.p[q.key],v=>el.p[q.key]=v,{min:q.min,max:q.max,step:q.step,int:q.int,vk:q.key,id:el.id}));
+    else if(q.type==='text'){const i=h('input',{type:'text',value:el.p[q.key]});i.addEventListener('input',()=>{el.p[q.key]=i.value;reqTrace();});i.addEventListener('change',commit);box.append(h('div',{class:'row'},h('label',null,L(q.label)),i,h('span',{class:'vph'})));}
+    else if(q.type==='glass'){const i=h('input',{type:'text',list:'glasslist',value:el.p[q.key]}),nn=h('small',{class:'nval'});const upd=()=>{nn.textContent='n='+nOf(el.p[q.key],SC.settings.lam0).toFixed(4);};upd();i.addEventListener('input',()=>{el.p[q.key]=i.value||'Air';upd();reqTrace();refreshInfo();});i.addEventListener('change',commit);box.append(h('div',{class:'row'},h('label',null,L(q.label)),h('div',{class:'gl'},i,nn),h('span',{class:'vph'})));}
+    else if(q.type==='select'){const s=h('select',null,q.opts.map(o=>h('option',{value:o[0]},LANG==='vi'?o[2]:o[1])));s.value=el.p[q.key];s.addEventListener('change',()=>{el.p[q.key]=s.value;commit();renderSide(true);reqTrace();});box.append(h('div',{class:'row'},h('label',null,L(q.label)),s,h('span',{class:'vph'})));}
+    else if(q.type==='bool'){const i=h('input',{type:'checkbox'});i.checked=!!el.p[q.key];i.addEventListener('change',()=>{el.p[q.key]=i.checked;commit();reqTrace();});box.append(h('div',{class:'row'},h('label',null,L(q.label)),i,h('span',{class:'vph'})));}
+    else if(q.type==='table')box.append(ldeEditor(el));}
+  box.append(h('div',{class:'sec'},B('Readouts','Kết quả tính nhanh')),h('div',{id:'infoBox'}));refreshInfo();
+  const tip=TIPS[el.type];if(tip)box.append(h('div',{class:'tip'},'💡 '+L(tip)));
+}
+function ldeEditor(el){
+  const rows=el.p.rows,wrap=h('div',{class:'lde'});
+  const build=()=>{wrap.innerHTML='';const tb=h('table',null,h('tr',null,['#','R [mm]','k',B('t [mm]','t [mm]'),B('Glass','Kính'),'SD'].map(x=>h('th',null,x)),h('th')));
+    rows.forEach((r,i)=>{const mk=(key,type,w)=>{const inp=h('input',{type:type==='n'?'number':'text',step:'any',value:type==='n'?fnum(r[key]):r[key],list:type==='g'?'glasslist':null,style:w?`width:${w}px`:''});inp.addEventListener('input',()=>{if(type==='n'){const v=parseFloat(inp.value);if(isFinite(v))r[key]=v;}else r[key]=inp.value||'Air';reqTrace();refreshInfo();});inp.addEventListener('change',commit);return h('td',null,inp);};
+      tb.append(h('tr',null,h('td',null,i+1),mk('R','n'),mk('k','n'),mk('t','n'),mk('glass','g'),mk('sd','n'),h('td',null,h('button',{class:'sm danger',onclick:()=>{if(rows.length>1){rows.splice(i,1);commit();build();reqTrace();refreshInfo();}}},'✕'))));});
+    wrap.append(tb,h('div',{class:'btnrow'},h('button',{onclick:()=>{const l=rows[rows.length-1];rows.push({R:0,k:0,t:l.t||0,glass:'Air',sd:l.sd});commit();build();reqTrace();}},B('+ surface','+ mặt')),
+      h('button',{onclick:()=>{rows.splice(0,rows.length,{R:50,k:0,t:6,glass:'N-BK7',sd:12.5},{R:-50,k:0,t:0,glass:'Air',sd:12.5});commit();build();reqTrace();refreshInfo();}},B('Reset: biconvex','Mẫu: lồi hai mặt'))),
+      h('small',{class:'mut'},B('R: radius (>0 centre on the exit side, 0 = flat). t: thickness to next vertex. Glass: material AFTER the surface (Air or catalog name or n=1.62). SD: semi-diameter.','R: bán kính (>0 tâm ở phía ra, 0 = phẳng). t: khoảng cách tới đỉnh mặt kế. Glass: vật liệu SAU mặt (Air, tên trong danh mục hoặc n=1.62). SD: bán đường kính.')));};
+  build();return wrap;}
+function renderSceneInfo(box){
+  const S=SC.settings;
+  box.append(h('div',{class:'sec'},B('Scene','Cảnh')),h('div',{class:'hint'},B('Select an element on the canvas to edit it. Nothing selected: scene settings.','Chọn một linh kiện trên vùng vẽ để chỉnh sửa. Chưa chọn: hiển thị cài đặt cảnh.')));
+  const list=h('div',{class:'elist'});SC.elements.forEach(e=>list.append(h('button',{class:'eitem',onclick:()=>select(e.id)},iconFor(e.type),h('span',null,elName(e,SC)),h('small',null,`(${fnum(e.x)}, ${fnum(e.y)})`))));
+  if(!SC.elements.length)list.append(h('div',{class:'hint'},B('Empty scene — pick a component on the left or open an example.','Cảnh trống — chọn linh kiện bên trái hoặc mở một ví dụ.')));box.append(list);
+  box.append(h('div',{class:'sec'},B('Display & physics','Hiển thị & vật lý')));
+  const chk=(k,en,vi,cb)=>{const i=h('input',{type:'checkbox'});i.checked=!!S[k];i.addEventListener('change',()=>{S[k]=i.checked;commit();if(cb)cb();reqTrace();});return h('div',{class:'row'},h('label',null,B(en,vi)),i,h('span',{class:'vph'}));};
+  const num=(k,en,vi,o={})=>{const i=h('input',{type:'number',step:o.step||'any',value:S[k]});i.addEventListener('input',()=>{let v=parseFloat(i.value);if(!isFinite(v))return;if(o.min!==undefined)v=Math.max(o.min,v);if(o.max!==undefined)v=Math.min(o.max,v);S[k]=v;reqTrace();});i.addEventListener('change',commit);return h('div',{class:'row'},h('label',null,B(en,vi)),i,h('span',{class:'vph'}));};
+  box.append(chk('gauss','Gaussian-beam (ABCD) engine','Bộ tính chùm Gauss (ABCD)'),chk('env','Show Gaussian beam envelope (1/e²)','Hiện đường bao chùm Gauss (1/e²)'),chk('heat','Ray-energy density map (COMSOL-style)','Bản đồ mật độ năng lượng tia (kiểu COMSOL)'),chk('fresnel','Fresnel loss at glass surfaces','Hao phí Fresnel tại mặt kính'),chk('labels','Show element labels','Hiện nhãn linh kiện',reqDraw),chk('snap','Snap to grid (Alt = off while dragging)','Bắt lưới (giữ Alt để tắt khi kéo)'),
+    chk('light','Light canvas (for printing)','Nền sáng (để in)',applyTheme),num('grid','Grid [mm]','Lưới [mm]',{min:0.1}),num('far','Ray length [mm]','Độ dài tia [mm]',{min:100}),num('rayAlpha','Ray opacity (0–1)','Độ đậm tia (0–1)',{min:0.1,max:1,step:0.05}),num('lam0','Reference λ for EFL readouts [nm]','λ tham chiếu cho EFL [nm]',{min:200}));
+  const sel=h('select',null,h('option',{value:'2d'},B('2-D axisymmetric (beam spots)','2-D đối xứng trục (vết chùm)')),h('option',{value:'1d'},B('1-D slit / cylindrical','1-D khe / trụ')));sel.value=S.pmode;sel.addEventListener('change',()=>{S.pmode=sel.value;commit();reqTrace();});
+  box.append(h('div',{class:'row'},h('label',null,B('Statistics mode','Chế độ thống kê')),sel,h('span',{class:'vph'})));
+  // background image
+  box.append(h('div',{class:'sec'},B('Background image (from a diagram)','Ảnh nền (từ sơ đồ có sẵn)')));
+  const file=h('input',{type:'file',accept:'image/*',style:'display:none',onchange:e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{BG.img=im;BG.name=f.name;const c=cv();const [x,y]=s2w(40,40);BG.x=x;BG.y=y;BG.scale=Math.min((c.clientWidth-80)/im.width,(c.clientHeight-80)/im.height)/VIEW.s;BG.visible=true;renderSide(true);reqDraw();toast(B('Image loaded — now calibrate the scale (ruler icon ⟷ in toolbar)','Đã tải ảnh — hãy hiệu chỉnh tỉ lệ (nút thước ⟷ trên thanh công cụ)'),5000);};im.src=rd.result;};rd.readAsDataURL(f);}});
+  box.append(file,h('div',{class:'btnrow'},h('button',{class:'pri',onclick:()=>file.click()},B('📂 Load image…','📂 Tải ảnh…')),h('button',{disabled:!BG.img,onclick:()=>{setTool('calib');toast(B('Click two points on the image whose real distance you know','Nhấp hai điểm trên ảnh mà bạn biết khoảng cách thực'),5000);}},B('⟷ Calibrate scale','⟷ Hiệu chỉnh tỉ lệ')),h('button',{disabled:!BG.img,onclick:()=>{BG.img=null;renderSide(true);reqDraw();}},B('Remove','Xóa'))));
+  if(BG.img){const bn=(lab,k,st,mn,mx)=>{const i=h('input',{type:'number',step:st||'any',value:fnum(BG[k])});i.addEventListener('input',()=>{const v=parseFloat(i.value);if(!isFinite(v))return;BG[k]=clamp(v,mn===undefined?-1e9:mn,mx===undefined?1e9:mx);reqDraw();});return h('div',{class:'row'},h('label',null,lab),i,h('span',{class:'vph'}));};
+    const op=h('input',{type:'range',min:0.05,max:1,step:0.05,value:BG.opacity});op.addEventListener('input',()=>{BG.opacity=+op.value;reqDraw();});
+    box.append(h('div',{class:'hint'},BG.name+` — ${BG.img.width}×${BG.img.height} px`),h('div',{class:'row'},h('label',null,B('Opacity','Độ mờ')),op,h('span',{class:'vph'})),bn(B('Scale [mm/px]','Tỉ lệ [mm/px]'),'scale','any',1e-6),bn(B('Image left x [mm]','x góc trái ảnh [mm]'),'x'),bn(B('Image top y [mm]','y góc trên ảnh [mm]'),'y'));}
+}
+
+/* ---------- analysis ---------- */
+function detectors(){return SC.elements.filter(e=>e.type==='detector');}
+function renderAnalysis(box){
+  const dets=detectors();
+  if(!dets.length){box.append(h('div',{class:'hint big'},B('Add a Detector (green) to see spot, profile, wavefront and fibre-coupling results. The Gaussian-beam plot below works without it.','Hãy thêm một Đầu thu (màu xanh lá) để xem vết chùm, profile, mặt sóng và hiệu suất ghép sợi. Đồ thị chùm Gauss bên dưới vẫn hoạt động khi không có đầu thu.')));}
+  else{const sel=h('select',{id:'detSel'},dets.map(d=>h('option',{value:d.id},elName(d,SC))));if(!ANDET||!getEl(ANDET))ANDET=(SEL&&getEl(SEL)&&getEl(SEL).type==='detector')?SEL:dets[0].id;if(SEL&&getEl(SEL)&&getEl(SEL).type==='detector')ANDET=SEL;sel.value=ANDET;sel.addEventListener('change',()=>{ANDET=sel.value;needAna=true;});
+    box.append(h('div',{class:'row'},h('label',null,B('Detector','Đầu thu')),sel,h('span',{class:'vph'})));}
+  box.append(h('div',{id:'stats'}));
+  const cvs=(id,hh)=>h('canvas',{id,class:'plot',style:`height:${hh}px`});
+  box.append(h('div',{class:'sec'},B('Beam profile & spot','Profile chùm & vết sáng')),h('div',{class:'two'},cvs('cvBeam',130),cvs('cvProf',130)),
+    h('div',{class:'sec'},B('Ray fan (transverse aberration)','Quạt tia (sai lệch ngang)')),cvs('cvFan',150),
+    h('div',{class:'sec'},B('Wavefront error (OPD fan)','Sai số mặt sóng (OPD)')),cvs('cvOpd',150),
+    h('div',{class:'sec'},B('Gaussian beam radius along the path (ABCD)','Bán kính chùm Gauss dọc đường truyền (ABCD)')),cvs('cvGauss',190),h('div',{id:'waists',class:'hint'}),
+    h('div',{class:'sec'},B('Chief-ray trace table','Bảng vết tia chính')),h('div',{id:'evtab',class:'evtab'}),
+    h('div',{class:'sec'},B('Power budget','Cân bằng công suất')),h('div',{id:'budget'}));
+}
+function updateAnalysis(){
+  if(TAB!=='ana'||!ST)return;const box=$('#stats');if(!box)return;
+  const S=SC.settings,dets=detectors(),el=getEl(ANDET);
+  let st=null;box.innerHTML='';
+  const row=(k,v,cls)=>box.append(h('div',{class:'irow '+(cls||'')},h('span',null,k),h('b',null,v)));
+  if(el&&el.type==='detector'){st=detStats(ST,el,S);
+    let Psrc=0;for(const e of SC.elements)if(DEFS[e.type].emit)Psrc+=e.p.P*parseLams(e.p.lam).length;
+    row(B('Rays hitting','Số tia chạm'),st.n+'');
+    if(!st.empty){
+      row(B('Power on detector','Công suất trên đầu thu'),fmt(st.P)+' mW ('+fmt(Psrc>0?100*st.P/Psrc:0,3)+' %)');
+      row(B('Centroid u (local)','Trọng tâm u (cục bộ)'),fmt(st.cm)+' mm');
+      row(B('RMS radius','Bán kính RMS'),fmt(st.rms)+' mm');
+      row(B('Geometric radius','Bán kính hình học'),fmt(st.geo)+' mm');
+      row(B('Beam radius w (rays, 1/e²)','Bán kính chùm w (tia, 1/e²)'),fmt(st.w)+' mm');
+    }
+    if(st.wabcd!==undefined){row('w tangential / sagittal (ABCD)',fmt(st.wt)+' / '+fmt(st.ws)+' mm','hl');row(B('Wavefront R (t / s)','Bán kính mặt sóng R (t / s)'),fmt(st.Rt)+' / '+fmt(st.Rs)+' mm');if(st.chief)row('M²',fmt(st.chief.M2));}
+    else if(S.gauss!==false)row('ABCD',B('chief ray does not reach this detector (no laser source on this path)','tia chính không tới đầu thu này (không có laser trên đường này)'),'dim');
+    if(!st.empty){if(st.wabcd!==undefined)row(B('Peak irradiance (rays ⊗ diffraction)','Cường độ đỉnh (tia ⊗ nhiễu xạ)'),fmt(st.peak*0.1)+' W/cm²','hl');
+      if(st.opdRms!==undefined)row(B('Wavefront RMS / PV','Mặt sóng RMS / PV'),fmt(st.opdRms,3)+' λ / '+fmt(st.opdPV,3)+' λ'+(st.opdRms<0.075?'  ✓ Maréchal':''));
+      row(B('OPL mean / range','OPL trung bình / dải'),fmt(st.oplMean)+' / '+fmt(st.oplRange)+' mm');}
+    if(st.fiber!==undefined){row(B('Fibre coupling η (Gaussian overlap)','Hiệu suất ghép sợi η (chồng chập Gauss)'),fmt(100*st.fiber,4)+' %','hl');row('η tangential / sagittal',fmt(100*st.etaT,3)+' % / '+fmt(100*st.etaS,3)+' %');if(st.naFrac!==undefined)row(B('Rays within fibre NA','Tia nằm trong NA sợi'),fmt(100*st.naFrac,3)+' %');}
+  }
+  // plots
+  const T=themeColors(),use2d=SC.settings.pmode!=='1d';
+  if(st&&!st.empty){drawBeamImage($('#cvBeam'),st);
+    drawPlot($('#cvProf'),{series:[{x:st.profX,y:st.profY,color:'#ffb454',fill:true}],xlabel:B('position [mm]','vị trí [mm]'),ylabel:use2d?B('irradiance [mW/mm²]','cường độ [mW/mm²]'):B('line density [mW/mm]','mật độ dài [mW/mm]'),ymin0:true});
+    drawPlot($('#cvFan'),{series:[{x:st.fan.map(q=>q[0]),y:st.fan.map(q=>q[1]),color:'#4cc2ff',points:true,r:2.4}],xlabel:B('normalised pupil coordinate','toạ độ pupil chuẩn hoá'),ylabel:B('Δu [mm]','Δu [mm]')});
+    if(st.opd)drawPlot($('#cvOpd'),{series:[{x:st.opd.map(q=>q[0]),y:st.opd.map(q=>q[1]),color:'#ff7ac6',points:true,r:2.4}],xlabel:B('normalised pupil coordinate','toạ độ pupil chuẩn hoá'),ylabel:B('OPD [waves]','OPD [bước sóng]')});
+    else drawPlot($('#cvOpd'),{series:[]});
+  }else{for(const id of ['cvBeam','cvProf','cvFan','cvOpd']){const c=$('#'+id);if(c){const {c:g,w,h:H}=setupCanvas(c);g.fillStyle=T.bg;g.fillRect(0,0,w,H);g.fillStyle=T.mut;g.font='11px system-ui';g.fillText(B('no data','chưa có dữ liệu'),8,16);}}}
+  // gaussian
+  const series=[],vl=[];let wInfo=[];const pal=['#4cc2ff','#7dffb0','#ffb454','#ff7ac6'];let bi=0;
+  for(const p of ST.paths){if(!p.chief)continue;const xs=[],yt=[],ys=[];
+    for(const sg of p.segs){const N=24;for(let k=0;k<=N;k++){const z=sg.len*k/N;if(sg.len>1e5&&k>0)break;const qt=[sg.qt[0]+z,sg.qt[1]],qs=[sg.qs[0]+z,sg.qs[1]];xs.push(sg.s0+z);yt.push(gW(qt,{lam:sg.lam,M2:sg.M2},sg.n));ys.push(gW(qs,{lam:sg.lam,M2:sg.M2},sg.n));}xs.push(NaN);yt.push(NaN);ys.push(NaN);}
+    const col=pal[bi%pal.length];series.push({x:xs,y:yt,color:col,label:B('w tang.','w tiếp tuyến')});
+    if(ys.some((v,i)=>Math.abs(v-yt[i])>1e-6*Math.abs(v)&&isFinite(v)))series.push({x:xs,y:ys,color:col,dash:[4,3],label:B('w sag.','w xuyên tâm')});
+    for(let i=1;i<xs.length-1;i++){if(isFinite(yt[i])&&isFinite(yt[i-1])&&isFinite(yt[i+1])&&yt[i]<yt[i-1]&&yt[i]<=yt[i+1]&&xs[i+1]-xs[i]>0)wInfo.push(`s=${fmt(xs[i],5)} mm → w₀=${fmt(yt[i],4)} mm (Ø${fmt(2000*yt[i],4)} µm)`);}
+    bi++;}
+  for(const e of ST.events){if(e.kind==='absorb'||e.kind==='detector'||e.kind==='bs'||true){const nm=getEl(e.name);if(nm&&['thin','refract','mirror','detector','grating'].includes(e.kind)&&e.s<1e5)vl.push({x:e.s,label:elName(nm,SC).slice(0,14)});}}
+  const seen=new Set();const vlu=vl.filter(v=>{const k=v.x.toFixed(2)+v.label;if(seen.has(k))return false;seen.add(k);return true;}).slice(0,24);
+  const xmax=series.length?Math.max(...series.flatMap(s=>s.x.filter(isFinite).map(v=>v))):1;
+  const lastEv=ST.events.length?Math.max(...ST.events.map(e=>e.s)):0;
+  drawPlot($('#cvGauss'),{series:series.length?series:[{x:[0],y:[0],color:'#999'}],vlines:vlu,xlabel:B('path length s [mm]','chiều dài đường đi s [mm]'),ylabel:'w [mm]',ymin0:true,xmax:Math.min(xmax,Math.max(lastEv*1.15,50))});
+  const wf=$('#waists');if(wf)wf.innerHTML=series.length?(wInfo.length?B('Waists: ','Eo chùm: ')+wInfo.slice(0,5).join(' · '):B('No internal waist (monotonic)','Không có eo bên trong (đơn điệu)')):B('Add a Laser source for the Gaussian analysis.','Thêm nguồn Laser để phân tích chùm Gauss.');
+  // events table
+  const et=$('#evtab');if(et){const first=ST.events.length?ST.events[0].src:null;const rows=ST.events.filter(e=>e.src===first).slice(0,40);
+    et.innerHTML='<table><tr><th>#</th><th>'+B('Element','Linh kiện')+'</th><th>'+B('Type','Loại')+'</th><th>x</th><th>y</th><th>AOI°</th><th>θ°</th><th>s</th></tr>'+rows.map((e,i)=>{const n=getEl(e.name);return `<tr><td>${i+1}</td><td>${n?elName(n,SC):'?'}</td><td>${e.kind}</td><td>${fmt(e.x,5)}</td><td>${fmt(e.y,5)}</td><td>${fmt(e.aoi,3)}</td><td>${fmt(e.ang,4)}</td><td>${fmt(e.s,5)}</td></tr>`;}).join('')+'</table>';if(!rows.length)et.textContent=B('— no chief-ray events —','— chưa có sự kiện tia chính —');}
+  // budget
+  const bg=$('#budget');if(bg){bg.innerHTML='';let Pt=0;for(const e of SC.elements)if(DEFS[e.type].emit)Pt+=e.p.P*parseLams(e.p.lam).length;
+    const add=(k,v)=>bg.append(h('div',{class:'irow'},h('span',null,k),h('b',null,v)));add(B('Total emitted','Tổng phát'),fmt(Pt)+' mW');
+    for(const d of dets){const s=detStats(ST,d,S);add(elName(d,SC),fmt(s.P)+' mW  ('+fmt(Pt>0?100*s.P/Pt:0,3)+' %)');}
+    let lost=0;for(const id in ST.lost){lost+=ST.lost[id];}if(Object.keys(ST.lost).length)add(B('Absorbed by stops/edges (1-D weights)','Bị chặn bởi khẩu/viền (trọng số 1-D)'),fmt(lost)+' mW');}
+}
+
+/* ---------- optimise ---------- */
+let OPT={run:false,stop:false,log:[]};
+function paramOptions(){const o=[];for(const el of SC.elements){const D=DEFS[el.type],nm=elName(el,SC);for(const k of ['x','y','rot'])o.push({id:el.id,key:k,label:`${nm} · ${k}`});
+  for(const q of D.params){if(q.type==='num')o.push({id:el.id,key:q.key,label:`${nm} · ${L(q.label).replace(/\s*\[.*$/,'').slice(0,26)}`});
+    if(q.type==='table')el.p.rows.forEach((r,i)=>{for(const f of ['R','t','k'])o.push({id:el.id,key:`rows.${i}.${f}`,label:`${nm} · ${f}${i+1}`});});}}return o;}
+function metricControls(box){
+  const dets=detectors();if(!dets.length){box.append(h('div',{class:'hint'},B('Add a detector first.','Hãy thêm đầu thu trước.')));return;}
+  const M=SC.metric;if(!getEl(M.det))M.det=dets[0].id;
+  const mk=(lab,opts,key,cb)=>{const s=h('select',null,opts.map(o=>h('option',{value:o[0]},o[1])));s.value=M[key];s.addEventListener('change',()=>{M[key]=s.value;commit();if(cb)cb();});return h('div',{class:'row'},h('label',null,lab),s,h('span',{class:'vph'}));};
+  box.append(mk(B('Detector','Đầu thu'),dets.map(d=>[d.id,elName(d,SC)]),'det'),
+   mk(B('Metric','Hàm đánh giá'),[['rms',B('RMS spot radius [mm]','Bán kính RMS vết [mm]')],['w',B('Beam radius from rays [mm]','Bán kính chùm từ tia [mm]')],['wabcd',B('Gaussian w at detector (ABCD) [mm]','w Gauss tại đầu thu (ABCD) [mm]')],['fiber',B('Fibre coupling η','Hiệu suất ghép sợi η')],['power',B('Power [mW]','Công suất [mW]')],['wfe',B('Wavefront RMS [waves]','Mặt sóng RMS [λ]')],['peak',B('Peak irradiance [mW/mm²]','Cường độ đỉnh [mW/mm²]')]],'kind'),
+   mk(B('Goal','Mục tiêu'),[['min',B('Minimise','Cực tiểu')],['max',B('Maximise','Cực đại')],['target',B('Match target','Đạt giá trị đích')]],'goal',()=>renderSide(true)));
+  if(M.goal==='target'){const i=h('input',{type:'number',step:'any',value:M.target});i.addEventListener('input',()=>{M.target=parseFloat(i.value)||0;});i.addEventListener('change',commit);box.append(h('div',{class:'row'},h('label',null,B('Target value','Giá trị đích')),i,h('span',{class:'vph'})));}
+}
+function renderOptimize(box){
+  box.append(h('div',{class:'hint'},B('Zemax-style workflow: 1) choose a merit function, 2) mark parameters with the “V” button in Properties (or add below), 3) set bounds, 4) Run. Uses a Nelder–Mead simplex on the real ray trace + Gaussian ABCD.','Quy trình kiểu Zemax: 1) chọn hàm đánh giá, 2) đánh dấu thông số bằng nút “V” ở tab Thuộc tính (hoặc thêm bên dưới), 3) đặt giới hạn, 4) Chạy. Dùng thuật toán simplex Nelder–Mead trên dò tia thật + ABCD Gauss.')));
+  box.append(h('div',{class:'sec'},B('Merit function','Hàm đánh giá')));metricControls(box);
+  box.append(h('div',{class:'sec'},B('Variables','Biến')));
+  const opts=paramOptions(),addSel=h('select',null,h('option',{value:''},B('+ add variable…','+ thêm biến…')),opts.map((o,i)=>h('option',{value:i},o.label)));
+  addSel.addEventListener('change',()=>{if(addSel.value==='')return;const o=opts[+addSel.value];if(!SC.vars.some(v=>v.id===o.id&&v.key===o.key))toggleVar(o.id,o.key);renderSide(true);});
+  box.append(addSel);
+  const tb=h('table',{class:'vtab'},h('tr',null,['',B('Parameter','Thông số'),B('Value','Giá trị'),'min','max','σ tol'].map(x=>h('th',null,x))));
+  SC.vars.forEach((v,i)=>{const el=getEl(v.id);if(!el)return;const lab=(opts.find(o=>o.id===v.id&&o.key===v.key)||{label:v.key}).label;const cell=k=>{const inp=h('input',{type:'number',step:'any',value:fnum(v[k])});inp.addEventListener('input',()=>{const x=parseFloat(inp.value);if(isFinite(x))v[k]=x;});inp.addEventListener('change',commit);return h('td',null,inp);};
+    tb.append(h('tr',null,h('td',null,h('button',{class:'sm danger',onclick:()=>{SC.vars.splice(i,1);commit();renderSide(true);}},'✕')),h('td',{class:'lab'},lab),h('td',{class:'val'},fmt(getVar(SC,v.id,v.key),5)),cell('min'),cell('max'),cell('tol')));});
+  box.append(SC.vars.length?tb:h('div',{class:'hint'},B('No variables yet.','Chưa có biến.')));
+  const itIn=h('input',{type:'number',value:store.get('ol_iter','200'),style:'width:70px'});
+  const logEl=h('div',{id:'optlog',class:'optlog'},OPT.log.join('\n'));
+  box.append(h('div',{class:'btnrow'},h('button',{class:'pri',id:'btnOpt',onclick:()=>runOptimize(+itIn.value||200)},B('▶ Optimise','▶ Tối ưu')),h('button',{onclick:()=>{OPT.stop=true;}},B('■ Stop','■ Dừng')),h('span',{class:'mut'},B('max iter','số lần lặp tối đa')),itIn),logEl,h('canvas',{id:'cvOpt',class:'plot',style:'height:120px'}));
+  // sweep
+  box.append(h('div',{class:'sec'},B('Parameter sweep (through-focus, scan…)','Quét thông số (through-focus, scan…)')));
+  const sw=SWEEP,swSel=h('select',null,opts.map((o,i)=>h('option',{value:o.id+'|'+o.key},o.label)));if(sw.sel)swSel.value=sw.sel;swSel.addEventListener('change',()=>{sw.sel=swSel.value;});
+  const mkn=(lab,k)=>{const i=h('input',{type:'number',step:'any',value:sw[k]});i.addEventListener('input',()=>{sw[k]=parseFloat(i.value);});return h('div',{class:'row'},h('label',null,lab),i,h('span',{class:'vph'}));};
+  box.append(h('div',{class:'row'},h('label',null,B('Parameter','Thông số')),swSel,h('span',{class:'vph'})),mkn(B('From','Từ'),'a'),mkn(B('To','Đến'),'b'),mkn(B('Steps','Số bước'),'n'),h('div',{class:'btnrow'},h('button',{class:'pri',onclick:()=>runSweep(swSel.value)},B('Run sweep','Chạy quét')),h('button',{onclick:()=>{if(SWEEP.bestX===undefined)return;const [id,key]=swSel.value.split('|');setVar(SC,id,key,SWEEP.bestX);commit();renderSide(true);reqTrace();}},B('Set to best','Đặt giá trị tốt nhất'))),h('canvas',{id:'cvSweep',class:'plot',style:'height:150px'}),h('div',{id:'swres',class:'hint'}));
+  // tolerance
+  box.append(h('div',{class:'sec'},B('Monte-Carlo tolerancing','Dung sai Monte-Carlo')),h('div',{class:'hint'},B('Perturbs all variables with Gaussian errors (σ tol column) and shows the spread of the merit metric.','Nhiễu tất cả biến theo phân bố Gauss (cột σ tol) và hiển thị độ phân tán của hàm đánh giá.')));
+  const runs=h('input',{type:'number',value:'150',style:'width:70px'});
+  box.append(h('div',{class:'btnrow'},h('button',{class:'pri',onclick:()=>runTol(+runs.value||100)},B('Run','Chạy')),runs,h('span',{class:'mut'},B('trials','lần thử'))),h('canvas',{id:'cvTol',class:'plot',style:'height:130px'}),h('div',{id:'tolres',class:'hint'}));
+  if(OPT.hist)setTimeout(()=>drawPlot($('#cvOpt'),{series:[{x:OPT.hist.map((_,i)=>i),y:OPT.hist,color:'#7dffb0'}],xlabel:B('iteration','vòng lặp'),ylabel:B('merit','merit')}),0);
+  if(SWEEP.res)setTimeout(()=>showSweep(),0);
+}
+const SWEEP={sel:'',a:-5,b:5,n:41,res:null,bestX:undefined};
+function evalSpec(work,spec){return meritOf(metricValue(work,spec),spec);}
+function runSweep(selv){
+  const [id,key]=selv.split('|'),base=deepCopy(SC),x0=getVar(base,id,key),spec=SC.metric;if(!detectors().length)return toast(B('Add a detector','Hãy thêm đầu thu'));
+  const n=clamp(Math.round(SWEEP.n)||41,3,201),a=x0+SWEEP.a*1,b=x0+SWEEP.b*1,xs=[],ys=[],vs=[];SWEEP.sel=selv;
+  for(let i=0;i<n;i++){const x=a+(b-a)*i/(n-1);setVar(base,id,key,x);const v=metricValue(base,spec);xs.push(x);vs.push(v);ys.push(meritOf(v,spec));}
+  let bi=0;ys.forEach((v,i)=>{if(v<ys[bi])bi=i;});SWEEP.res={xs,vs,bi};SWEEP.bestX=xs[bi];SWEEP.x0=x0;showSweep();}
+function showSweep(){const r=SWEEP.res;if(!r||!$('#cvSweep'))return;drawPlot($('#cvSweep'),{series:[{x:r.xs,y:r.vs,color:'#4cc2ff'},{x:[r.xs[r.bi]],y:[r.vs[r.bi]],points:true,r:5,color:'#ffb454'}],vlines:[{x:SWEEP.x0,label:B('current','hiện tại')}],xlabel:B('parameter value','giá trị thông số'),ylabel:SC.metric.kind});
+  $('#swres').textContent=B('Best at ','Tốt nhất tại ')+fmt(r.xs[r.bi],6)+' → '+fmt(r.vs[r.bi],5)+B('  (range is relative to current value: from/to are offsets)','  (khoảng quét là độ lệch so với giá trị hiện tại)');}
+function runTol(N){
+  if(!SC.vars.length)return toast(B('Mark some variables first','Hãy đánh dấu biến trước'));const base=deepCopy(SC),spec=SC.metric,vals=[];const nom=metricValue(base,spec);
+  const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(6.2832*v);};
+  const x0=SC.vars.map(v=>getVar(base,v.id,v.key));
+  for(let i=0;i<N;i++){SC.vars.forEach((v,k)=>setVar(base,v.id,v.key,x0[k]+gauss()*v.tol));vals.push(metricValue(base,spec));}
+  const m=vals.reduce((a,b)=>a+b,0)/N,sd=Math.sqrt(vals.reduce((a,b)=>a+(b-m)**2,0)/N),mn=Math.min(...vals),mx=Math.max(...vals),nb=24,hist=new Array(nb).fill(0);
+  for(const v of vals)hist[Math.min(nb-1,Math.floor((v-mn)/(mx-mn||1)*nb))]++;
+  drawPlot($('#cvTol'),{series:[{x:hist.map((_,i)=>mn+(i+.5)*(mx-mn)/nb),y:hist,color:'#ff7ac6',fill:true}],vlines:[{x:nom,label:B('nominal','danh định')}],xlabel:SC.metric.kind,ylabel:B('count','số lần'),ymin0:true});
+  $('#tolres').textContent=`nominal ${fmt(nom,5)} · mean ${fmt(m,5)} · σ ${fmt(sd,4)} · min ${fmt(mn,5)} · max ${fmt(mx,5)}`;}
+function runOptimize(maxIt){
+  if(OPT.run)return;const vars=SC.vars.filter(v=>getEl(v.id));if(!vars.length)return toast(B('Mark at least one variable (V button)','Hãy đánh dấu ít nhất một biến (nút V)'));if(!detectors().length)return toast(B('Add a detector','Hãy thêm đầu thu'));
+  store.set('ol_iter',String(maxIt));OPT.run=true;OPT.stop=false;OPT.hist=[];const spec=Object.assign({},SC.metric),work=deepCopy(SC),n=vars.length;
+  const lo=vars.map(v=>Math.min(v.min,v.max)),hi=vars.map(v=>Math.max(v.min,v.max));
+  const toX=z=>z.map((zi,i)=>lo[i]+clamp(zi,0,1)*(hi[i]-lo[i]));
+  let evals=0;const f=z=>{evals++;const x=toX(z);vars.forEach((v,i)=>setVar(work,v.id,v.key,x[i]));return evalSpec(work,spec);};
+  const z0=vars.map((v,i)=>hi[i]>lo[i]?clamp((getVar(SC,v.id,v.key)-lo[i])/(hi[i]-lo[i]),0,1):0.5);
+  const S=[z0.slice()];for(let i=0;i<n;i++){const z=z0.slice();z[i]=z[i]+(z[i]>0.8?-0.15:0.15);S.push(z);}
+  let F=S.map(f);const log=[B('Start merit = ','Merit ban đầu = ')+fmt(F[0],6)];OPT.log=log;const start=F[0];
+  const btn=$('#btnOpt');if(btn)btn.disabled=true;let it=0;
+  const step=()=>{
+    for(let k=0;k<6&&it<maxIt&&!OPT.stop;k++,it++){
+      const idx=F.map((v,i)=>i).sort((a,b)=>F[a]-F[b]);const Ss=idx.map(i=>S[i]),Fs=idx.map(i=>F[i]);for(let i=0;i<=n;i++){S[i]=Ss[i];F[i]=Fs[i];}
+      OPT.hist.push(F[0]);if(Math.abs(F[n]-F[0])<1e-12*(1+Math.abs(F[0]))&&it>5)break;
+      const cen=new Array(n).fill(0);for(let i=0;i<n;i++)for(let j=0;j<n;j++)cen[j]+=S[i][j]/n;
+      const pt=(c)=>cen.map((v,j)=>v+c*(S[n][j]-v)).map(v=>clamp(v,0,1));
+      const xr=pt(-1),fr=f(xr);
+      if(fr<F[0]){const xe=pt(-2),fe=f(xe);if(fe<fr){S[n]=xe;F[n]=fe;}else{S[n]=xr;F[n]=fr;}}
+      else if(fr<F[n-1]){S[n]=xr;F[n]=fr;}
+      else{const xc=fr<F[n]?pt(-0.5):pt(0.5),fc=f(xc);if(fc<Math.min(fr,F[n])){S[n]=xc;F[n]=fc;}else{for(let i=1;i<=n;i++){S[i]=S[0].map((v,j)=>v+0.5*(S[i][j]-v));F[i]=f(S[i]);}}}
+    }
+    const best=Math.min(...F);const lg=$('#optlog');if(lg)lg.textContent=log.concat([`it ${it}  evals ${evals}  merit ${fmt(best,6)}`]).join('\n');
+    if(OPT.hist&&$('#cvOpt'))drawPlot($('#cvOpt'),{series:[{x:OPT.hist.map((_,i)=>i),y:OPT.hist,color:'#7dffb0'}],xlabel:B('iteration','vòng lặp'),ylabel:'merit'});
+    if(it<maxIt&&!OPT.stop&&!(Math.abs(F[n]-F[0])<1e-12*(1+Math.abs(F[0]))&&it>5)){setTimeout(step,0);return;}
+    const bi=F.indexOf(Math.min(...F)),xb=toX(S[bi]);vars.forEach((v,i)=>setVar(SC,v.id,v.key,+xb[i].toFixed(6)));
+    log.push(B('Done. Merit ','Xong. Merit ')+fmt(start,6)+' → '+fmt(F[bi],6)+'  ('+evals+' evals)');vars.forEach((v,i)=>log.push('  '+((paramOptions().find(o=>o.id===v.id&&o.key===v.key)||{}).label||v.key)+' = '+fmt(xb[i],6)));
+    OPT.log=log;OPT.run=false;commit();reqTrace();renderSide(true);toast(B('Optimisation finished','Đã tối ưu xong'));};
+  setTimeout(step,10);
+}
+/* =====================================================================
+   OptiLab Laser — tips, examples, calculators, user guide (EN / VI)
+   ===================================================================== */
+const TIPS={
+ laser:{en:'Beam travels along +x at 0°. w₀ is the 1/e² radius at the waist; z_s shifts the waist behind the source plane (z_s>0 = diverging, <0 = converging). Several wavelengths: “450, 532, 633”.',vi:'Chùm đi theo +x khi góc 0°. w₀ là bán kính 1/e² tại eo; z_s dời eo ra sau mặt nguồn (z_s>0 = phân kỳ, <0 = hội tụ). Nhiều bước sóng: “450, 532, 633”.'},
+ thin:{en:'Ideal paraxial lens, no aberration. Perfect for first-order design; replace with a real lens to see aberrations.',vi:'Thấu kính lý tưởng gần trục, không quang sai. Dùng cho thiết kế bậc nhất; thay bằng thấu kính thực để xem quang sai.'},
+ lens:{en:'R>0: centre of curvature on the exit (right) side. Biconvex: R₁>0, R₂<0. Plano-convex: set one R = 0 (rotate 180° to flip it). k = conic constant (−1 = parabola) for aspheres.',vi:'R>0: tâm cong ở phía ra (bên phải). Lồi hai mặt: R₁>0, R₂<0. Phẳng-lồi: đặt một R = 0 (xoay 180° để đổi chiều). k = hằng số conic (−1 = parabol) cho mặt phi cầu.'},
+ doublet:{en:'Crown + flint cemented lens: reduces chromatic aberration. Try wavelengths “486, 587, 656” on the source and compare the spot with a single lens.',vi:'Thấu kính dán crown + flint giảm sắc sai. Thử nguồn có bước sóng “486, 587, 656” rồi so vết với thấu kính đơn.'},
+ lde:{en:'Zemax-like Lens Data Editor. Same sign convention as Zemax: radius > 0 when the centre of curvature is to the right. Paste your prescription row by row.',vi:'Bảng dữ liệu thấu kính như Zemax, cùng quy ước dấu: bán kính > 0 khi tâm cong nằm bên phải. Nhập đơn thuốc quang học theo từng hàng.'},
+ mirror:{en:'The reflecting face looks toward −x at 0° (a beam travelling +x hits it head-on). To fold +x → +y set −45°; +x → −y set +45°. R>0 = concave.',vi:'Mặt phản xạ hướng về −x khi góc 0° (chùm đi +x đập thẳng vào). Gập +x → +y: đặt −45°; +x → −y: đặt +45°. R>0 = lõm.'},
+ bs:{en:'At 45° a beam along +x is reflected to −y and transmitted along +x (R=0.5 gives 50/50).',vi:'Ở 45° chùm theo +x bị phản xạ sang −y và truyền thẳng theo +x (R=0.5 là 50/50).'},
+ grating:{en:'sin θₘ = sin θᵢ + m λ / d. If the diffracted beam goes to the wrong side, flip the sign of m or rotate by 180°.',vi:'sin θₘ = sin θᵢ + m λ / d. Nếu chùm nhiễu xạ đi về phía ngược lại, đổi dấu m hoặc xoay 180°.'},
+ prism:{en:'Apex points toward −x at 0°. For minimum deviation the beam should cross the prism perpendicular to its bisector (rotate ±90°).',vi:'Đỉnh lăng kính hướng về −x khi góc 0°. Độ lệch cực tiểu khi chùm đi vuông góc với đường phân giác (xoay ±90°).'},
+ plate:{en:'Plane-parallel window: shifts the beam laterally when tilted; adds optical path (n·t).',vi:'Cửa sổ song song: làm dịch ngang chùm khi nghiêng; thêm quang lộ (n·t).'},
+ aperture:{en:'Rays outside the opening are blocked. A pinhole at a focus makes a spatial filter.',vi:'Tia ngoài lỗ bị chặn. Pinhole đặt tại tiêu điểm tạo bộ lọc không gian.'},
+ detector:{en:'Records rays: power, spot, profile, wavefront. “Fiber” type adds Gaussian-overlap coupling efficiency. Turn on “Transparent” to sample a beam in the middle of a system.',vi:'Ghi nhận tia: công suất, vết, profile, mặt sóng. Loại “Sợi” tính thêm hiệu suất ghép (chồng chập Gauss). Bật “Trong suốt” để lấy mẫu chùm ở giữa hệ.'},
+ thermal:{en:'Analytic thermal lens f = π κ w² / (P_h · dn/dT) (end-pumped rod, thin-lens approximation). Use it in resonator/amplifier studies.',vi:'Thấu kính nhiệt giải tích f = π κ w² / (P_h · dn/dT) (thanh bơm đầu, gần đúng thấu kính mỏng). Dùng cho nghiên cứu cộng hưởng/khuếch đại.'},
+ pointsrc:{en:'Fan of rays from a point — use it to study imaging, object/image distances and magnification.',vi:'Chùm tia xuất phát từ một điểm — dùng nghiên cứu tạo ảnh, khoảng cách vật/ảnh và độ phóng đại.'},
+ collim:{en:'Uniform collimated beam (flat-top). Use several wavelengths to see chromatic effects; tilt for field angles.',vi:'Chùm song song đồng đều (flat-top). Dùng nhiều bước sóng để xem sắc sai; nghiêng để xem góc trường.'}
+};
+
+/* ---------- examples ---------- */
+function mk(type,x,y,r,p,name){const e=newEl(type,x,y,r,p);if(name)e.name=name;return e;}
+function lastSeg(els,lam){const st=traceScene({elements:els,settings:Object.assign({},DEFAULT_SETTINGS)});let best=null;for(const p of st.paths){if(p.chief||(lam&&p.lam!==lam))continue;const n=p.pts.length/2;if(n<2)continue;const Ik=p.I[p.I.length-1];if(!best||Ik>best.I+1e-9){const x1=p.pts[2*n-4],y1=p.pts[2*n-3],x2=p.pts[2*n-2],y2=p.pts[2*n-1],L=Math.hypot(x2-x1,y2-y1);best={I:Ik,x:x1,y:y1,dx:(x2-x1)/L,dy:(y2-y1)/L};}}return best;}
+function detAlong(els,lam,dist,D,name){const s=lastSeg(els,lam);if(!s)return mk('detector',100,0,0,{D},name);return mk('detector',s.x+s.dx*dist,s.y+s.dy*dist,Math.atan2(s.dy,s.dx)*R2D,{D,transp:false},name);}
+const EXAMPLES=[
+ {id:'focus',name:{en:'Focus a laser with a lens',vi:'Hội tụ chùm laser bằng thấu kính'},build:()=>[mk('laser',-120,0,0,{lam:'532',w0:1,P:10},'Laser 532'),mk('thin',0,0,0,{f:100,D:25},'f=100'),mk('detector',100,0,0,{D:2,transp:false},'Focus')]},
+ {id:'expander',name:{en:'Galilean 5× beam expander',vi:'Mở rộng chùm Galileo 5×'},build:()=>[mk('laser',-60,0,0,{lam:'1064',w0:1},'Nd:YAG'),mk('thin',0,0,0,{f:-20,D:12.7},'f₁=−20'),mk('thin',80,0,0,{f:100,D:25.4},'f₂=100'),mk('detector',200,0,0,{D:30,transp:false},'Out')]},
+ {id:'kepler',name:{en:'Keplerian expander + pinhole spatial filter',vi:'Mở rộng Kepler + lọc không gian pinhole'},build:()=>[mk('laser',-80,0,0,{lam:'633',w0:1},'HeNe'),mk('thin',0,0,0,{f:50,D:25},'f₁=50'),mk('aperture',50,0,0,{d:0.1,jaw:10},'Pinhole'),mk('thin',200,0,0,{f:150,D:50},'f₂=150'),mk('detector',360,0,0,{D:40,transp:false},'Out')]},
+ {id:'fiber',name:{en:'Single-mode fibre coupling (optimise position)',vi:'Ghép sợi đơn mode (tối ưu vị trí)'},build:()=>{const f=mk('detector',11.06,0,0,{D:0.1,kind:'fiber',mfd:4.3,na:0.13,dir:'any',transp:false},'SM fibre');return [mk('laser',-60,0,0,{lam:'633',w0:1.2,P:5},'633 nm'),mk('thin',0,0,0,{f:11,D:6.2},'f=11'),f];},
+  after:sc=>{const f=sc.elements.find(e=>e.type==='detector');sc.vars=[{id:f.id,key:'x',min:10.9,max:11.25,tol:0.01}];sc.metric={det:f.id,kind:'fiber',goal:'max',target:1};}},
+ {id:'michelson',name:{en:'Michelson interferometer layout',vi:'Sơ đồ giao thoa kế Michelson'},build:()=>[mk('laser',-100,0,0,{lam:'633',w0:0.5,n:5},'HeNe'),mk('bs',0,0,45,{D:30,R:0.5},'BS'),mk('mirror',120,0,0,{D:25},'M1'),mk('mirror',0,-90,-90,{D:25},'M2'),mk('detector',0,90,90,{D:20,dir:'any'},'Screen')]},
+ {id:'prism',name:{en:'Prism dispersion (3 wavelengths)',vi:'Tán sắc qua lăng kính (3 bước sóng)'},build:()=>{const els=[mk('collim',-90,0,0,{lam:'450, 550, 650',W:4,n:3,P:10},'RGB'),mk('prism',0,-10,123,{apex:60,side:40,glass:'SF11'},'SF11 prism')];els.push(detAlong(els,550,110,90,'Screen'));return els;}},
+ {id:'spherical',name:{en:'Spherical vs parabolic mirror (aberration)',vi:'Gương cầu so với parabol (quang sai)'},build:()=>[mk('collim',-150,60,0,{lam:'633',W:40,n:21},'Beam A'),mk('mirror',0,60,0,{D:60,Rm:100,k:0},'Sphere R100'),mk('detector',-50,60,0,{D:6,dir:'neg',transp:false},'Focus A'),
+   mk('collim',-150,-60,0,{lam:'633',W:40,n:21},'Beam B'),mk('mirror',0,-60,0,{D:60,Rm:100,k:-1},'Parabola'),mk('detector',-50,-60,0,{D:6,dir:'neg',transp:false},'Focus B')]},
+ {id:'grating',name:{en:'Reflection grating (2 wavelengths)',vi:'Cách tử phản xạ (2 bước sóng)'},build:()=>{const els=[mk('collim',-100,0,0,{lam:'532, 633',W:2,n:3},'Source'),mk('grating',0,0,-20,{D:30,lines:600,m:1,mode:'R',eff:0.9},'600 l/mm')];els.push(detAlong(els,532,110,90,'Screen'));return els;}},
+ {id:'thermal',name:{en:'Laser rod thermal lens (Nd:YAG)',vi:'Thấu kính nhiệt thanh laser (Nd:YAG)'},build:()=>[mk('laser',-80,0,0,{lam:'1064',w0:1.5,P:100,M2:1.2},'1064 nm'),mk('thermal',0,0,0,{kappa:13,dndT:7.3,Pa:50,wp:1.5,D:6,Lr:30},'Nd:YAG rod'),mk('detector',250,0,0,{D:20,transp:true},'D1')]},
+ {id:'cooke',name:{en:'Cooke triplet (real lenses, aberrations)',vi:'Bộ ba Cooke (thấu kính thực, quang sai)'},build:()=>{const l=mk('lde',0,0,0,{},'Cooke triplet');const pa=paraxial(l.p.rows,550);return [mk('collim',-40,0,0,{lam:'486, 587, 656',W:12,n:15},'F,d,C'),l,mk('detector',pa.bfd,0,0,{D:2,transp:false},'Image')];}},
+ {id:'doublet',name:{en:'Achromatic doublet vs singlet',vi:'Thấu kính dán (achromat) so với đơn'},build:()=>{const d=mk('doublet',0,60,0,{},'Doublet');const s=mk('lens',0,-60,0,{R1:61,R2:-61,t:6,glass:'N-BK7',D:25},'Singlet');
+    const pd=paraxial(rowsDbl(d.p),587),ps=paraxial(rowsLens(s.p),587);return [mk('collim',-60,60,0,{lam:'486, 587, 656',W:14,n:9},'A'),d,mk('detector',pd.bfd+4,60,0,{D:3,transp:false},'D doublet'),mk('collim',-60,-60,0,{lam:'486, 587, 656',W:14,n:9},'B'),s,mk('detector',ps.bfd+4,-60,0,{D:3,transp:false},'D single')];}}
+];
+function loadExample(id){const ex=EXAMPLES.find(e=>e.id===id);if(!ex)return;_id=1;const sc={elements:ex.build(),settings:Object.assign({},DEFAULT_SETTINGS),vars:[],metric:{det:'',kind:'rms',goal:'min',target:0}};if(ex.after)ex.after(sc);
+  const dt=sc.elements.find(e=>e.type==='detector');if(dt&&!sc.metric.det)sc.metric.det=dt.id;if(id==='expander'||id==='kepler'||id==='thermal')sc.metric.kind='wabcd';
+  loadScene(sc,true);if(dt){ANDET=dt.id;}toast(L(ex.name)+' ✓',2200);}
+
+/* ---------- calculators ---------- */
+const CALCS=[
+ {t:{en:'Thin-lens imaging',vi:'Tạo ảnh thấu kính mỏng'},in:[['f','f [mm]',100],['s','object distance s [mm]|khoảng cách vật s [mm]',300]],
+  fn:v=>{const si=1/(1/v.f-1/v.s);return [[B('Image distance s′','Khoảng cách ảnh s′'),fmt(si)+' mm'],[B('Magnification m = −s′/s','Độ phóng đại m = −s′/s'),fmt(-si/v.s)]];}},
+ {t:{en:'Focusing a Gaussian beam',vi:'Hội tụ chùm Gauss'},in:[['lam','λ [nm]',1064],['w','beam radius at lens w [mm]|bán kính chùm tại thấu kính w [mm]',3],['f','focal length f [mm]|tiêu cự f [mm]',100],['M2','M²',1.1]],
+  fn:v=>{const lm=v.lam*1e-6,w0=v.M2*lm*v.f/(Math.PI*v.w),zR=Math.PI*w0*w0/(v.M2*lm);return [[B('Focused waist w₀′','Eo sau hội tụ w₀′'),fmt(w0*1000)+' µm'],[B('Rayleigh range z_R','Khoảng Rayleigh z_R'),fmt(zR)+' mm'],[B('Depth of focus (2 z_R)','Độ sâu tiêu (2 z_R)'),fmt(2*zR)+' mm'],[B('Half-angle divergence θ','Nửa góc phân kỳ θ'),fmt(w0>0?v.M2*lm/(Math.PI*w0)*1000:0)+' mrad'],[B('Required lens diameter ≳ 3w','Đường kính thấu kính cần ≳ 3w'),fmt(6*v.w)+' mm']];}},
+ {t:{en:'Beam expander design',vi:'Thiết kế mở rộng chùm'},in:[['M','magnification M|độ phóng đại M',5],['f1','|f₁| [mm]',20]],
+  fn:v=>[[B('Galilean: f₁ , f₂','Galileo: f₁ , f₂'),`−${fmt(v.f1)} , +${fmt(v.f1*v.M)} mm`],[B('Galilean spacing f₁+f₂','Khoảng cách Galileo f₁+f₂'),fmt(v.f1*v.M-v.f1)+' mm'],[B('Keplerian: f₁ , f₂','Kepler: f₁ , f₂'),`+${fmt(v.f1)} , +${fmt(v.f1*v.M)} mm`],[B('Keplerian spacing f₁+f₂','Khoảng cách Kepler f₁+f₂'),fmt(v.f1*(1+v.M))+' mm'],[B('Divergence reduced by','Góc phân kỳ giảm'),'× '+fmt(1/v.M)]]},
+ {t:{en:'Beam parameters',vi:'Thông số chùm Gauss'},in:[['lam','λ [nm]',532],['w0','w₀ [mm]',0.5],['M2','M²',1]],
+  fn:v=>{const lm=v.lam*1e-6,zR=Math.PI*v.w0*v.w0/(v.M2*lm),th=v.M2*lm/(Math.PI*v.w0);return [[B('Rayleigh range z_R','Khoảng Rayleigh z_R'),fmt(zR)+' mm'],[B('Far-field half-angle θ','Nửa góc xa θ'),fmt(th*1000)+' mrad'],[B('Full divergence 2θ','Góc phân kỳ toàn phần 2θ'),fmt(2000*th)+' mrad'],[B('Beam parameter product','Tích thông số chùm'),fmt(v.w0*th*1000)+' mm·mrad'],[B('Diameter 2w₀','Đường kính 2w₀'),fmt(2*v.w0)+' mm']];}},
+ {t:{en:'Peak irradiance & fluence',vi:'Cường độ đỉnh & mật độ năng lượng'},in:[['P','CW power [W]|công suất liên tục [W]',10],['w','beam radius w [mm]|bán kính chùm w [mm]',0.5],['E','pulse energy [mJ]|năng lượng xung [mJ]',1]],
+  fn:v=>{const A=Math.PI*v.w*v.w/100;return [[B('Peak irradiance 2P/(πw²)','Cường độ đỉnh 2P/(πw²)'),fmt(2*v.P/A)+' W/cm²'],[B('Peak fluence 2E/(πw²)','Mật độ năng lượng đỉnh 2E/(πw²)'),fmt(2*v.E*1e-3/A)+' J/cm²']];}},
+ {t:{en:'Lensmaker (thick lens)',vi:'Công thức thấu kính dày'},in:[['R1','R₁ [mm]',50],['R2','R₂ [mm]',-50],['n','n',1.5168],['t','t [mm]',6]],
+  fn:v=>{const p=(v.n-1)*((v.R1?1/v.R1:0)-(v.R2?1/v.R2:0)+((v.R1&&v.R2)?(v.n-1)*v.t/(v.n*v.R1*v.R2):0));return [[B('Focal length f','Tiêu cự f'),fmt(1/p)+' mm'],[B('Power','Công suất'),fmt(1000*p)+' D']];}},
+ {t:{en:'Stable resonator (2 mirrors)',vi:'Buồng cộng hưởng ổn định (2 gương)'},in:[['R1','R₁ [mm]',1000],['R2','R₂ [mm]',1000],['L','L [mm]',300],['lam','λ [nm]',1064]],
+  fn:v=>{const g1=1-v.L/v.R1,g2=1-v.L/v.R2,gg=g1*g2,st=gg>0&&gg<1,lm=v.lam*1e-6;const o=[['g₁ , g₂',fmt(g1)+' , '+fmt(g2)],[B('Stability 0<g₁g₂<1','Ổn định 0<g₁g₂<1'),st?'✓ '+B('stable','ổn định'):'✗ '+B('unstable','không ổn định')]];
+    if(st){const k=lm*v.L/Math.PI,w0=Math.sqrt(k*Math.sqrt(gg*(1-gg))/Math.abs(g1+g2-2*gg)),w1=Math.sqrt(k*Math.sqrt(g2/(g1*(1-gg)))),w2=Math.sqrt(k*Math.sqrt(g1/(g2*(1-gg)))),z1=v.L*g2*(1-g1)/(g1+g2-2*gg);o.push([B('Waist w₀ inside','Eo w₀ bên trong'),fmt(w0*1000)+' µm'],[B('Waist position from M1','Vị trí eo từ M1'),fmt(z1)+' mm'],[B('Spot on M1 / M2','Vết trên M1 / M2'),fmt(w1*1000)+' / '+fmt(w2*1000)+' µm']);}return o;}},
+ {t:{en:'Mirror fold angle',vi:'Góc gương gập'},in:[['a','incoming direction [°]|hướng tới [°]',0],['b','outgoing direction [°]|hướng ra [°]',90]],
+  fn:v=>{const dx=Math.cos(v.b*D2R)-Math.cos(v.a*D2R),dy=Math.sin(v.b*D2R)-Math.sin(v.a*D2R);let r=Math.atan2(dy,dx)*R2D-180;r=((r%360)+540)%360-180;return [[B('Set mirror angle to','Đặt góc gương'),fmt(r)+' °'],[B('Angle of incidence','Góc tới'),fmt(Math.abs(((v.b-v.a+540)%360)-180)/2)+' °']];}},
+ {t:{en:'Refraction · Brewster · critical angle',vi:'Khúc xạ · Brewster · góc tới hạn'},in:[['n1','n₁',1],['n2','n₂',1.5],['th','incidence θ₁ [°]|góc tới θ₁ [°]',30]],
+  fn:v=>{const s=v.n1/v.n2*Math.sin(v.th*D2R);return [[B('Refraction angle θ₂','Góc khúc xạ θ₂'),Math.abs(s)<=1?fmt(Math.asin(s)*R2D)+' °':B('total internal reflection','phản xạ toàn phần')],[B('Brewster angle','Góc Brewster'),fmt(Math.atan(v.n2/v.n1)*R2D)+' °'],[B('Critical angle','Góc tới hạn'),v.n1>v.n2?fmt(Math.asin(v.n2/v.n1)*R2D)+' °':'—']];}},
+ {t:{en:'NA · f-number · half-angle',vi:'NA · f/# · nửa góc'},in:[['f','f [mm]',100],['D','aperture D [mm]|khẩu độ D [mm]',25]],
+  fn:v=>{const th=Math.atan(v.D/2/v.f);return [['f/#',fmt(v.f/v.D)],['NA = sin θ',fmt(Math.sin(th))],[B('Half-angle','Nửa góc'),fmt(th*R2D)+' °']];}}
+];
+const CALCV={};
+function renderCalc(box){
+  box.append(h('div',{class:'hint'},B('Quick design calculators. Results update as you type.','Công cụ tính nhanh. Kết quả cập nhật khi bạn nhập.')));
+  CALCS.forEach((c,ci)=>{const key='c'+ci;const vals=CALCV[key]||(CALCV[key]=Object.fromEntries(c.in.map(i=>[i[0],i[2]])));const out=h('div',{class:'cout'});
+    const upd=()=>{out.innerHTML='';try{for(const [k,v] of c.fn(vals))out.append(h('div',{class:'irow'},h('span',null,k),h('b',null,v)));}catch(e){out.textContent='—';}};
+    const d=h('details',{open:ci<2},h('summary',null,L(c.t)),...c.in.map(i=>{const inp=h('input',{type:'number',step:'any',value:vals[i[0]]});inp.addEventListener('input',()=>{const x=parseFloat(inp.value);if(isFinite(x)){vals[i[0]]=x;upd();}});return h('div',{class:'row'},h('label',null,(i[1].split('|')[LANG==='vi'?1:0])||i[1]),inp,h('span',{class:'vph'}));}),out);upd();box.append(d);});
+}
+
+/* ---------- user guide ---------- */
+const GUIDE_TABS=[['quick',{en:'Quick start',vi:'Bắt đầu nhanh'}],['param',{en:'From parameters',vi:'Từ thông số'}],['image',{en:'From a diagram image',vi:'Từ ảnh sơ đồ'}],['laser',{en:'Laser recipes',vi:'Công thức laser'}],['parts',{en:'Components',vi:'Linh kiện'}],['ana',{en:'Analysis & optimise',vi:'Phân tích & tối ưu'}],['conv',{en:'Conventions & limits',vi:'Quy ước & giới hạn'}],['keys',{en:'Shortcuts',vi:'Phím tắt'}]];
+const ex=(id,en,vi)=>`<button class="ex" data-ex="${id}">▶ ${B(en,vi)}</button>`;
+function guideHTML(k){
+  const vi=LANG==='vi';
+  if(k==='quick')return vi?`
+<h3>5 phút đầu tiên</h3>
+<ol class="steps">
+<li><b>Mở ví dụ.</b> Thanh trên cùng → menu <i>Ví dụ</i>. Hoặc bấm: ${ex('focus','Hội tụ laser','Hội tụ laser')} ${ex('expander','Mở rộng chùm 5×','Mở rộng chùm 5×')}</li>
+<li><b>Thêm linh kiện.</b> Cột trái: bấm tên linh kiện (hoặc kéo thả vào vùng vẽ). Mọi thứ nằm trong mặt phẳng 2-D, đơn vị <b>mm</b>.</li>
+<li><b>Di chuyển / xoay.</b> Kéo thân linh kiện để dời; kéo <span class="dot"></span> chấm xanh trên khung chọn để xoay (giữ <kbd>Shift</kbd> = bước 15°, <kbd>Alt</kbd> = bước 0,1°). Phím mũi tên dịch, <kbd>R</kbd> xoay 15°.</li>
+<li><b>Nhập số chính xác.</b> Chọn linh kiện → tab <i>Thuộc tính</i> bên phải: x, y, góc và mọi thông số. Gõ số là tia dò lại ngay.</li>
+<li><b>Đo kết quả.</b> Đặt một <i>Đầu thu</i> (viền xanh lá) vuông góc chùm. Mở tab <i>Phân tích</i>: công suất, bán kính chùm, vết, mặt sóng, hiệu suất ghép sợi, bán kính Gauss w(z).</li>
+<li><b>Lưu.</b> Nút <i>Lưu / Mở</i> → sao chép JSON (dán lại để mở). Cảnh tự lưu trong trình duyệt.</li>
+</ol>
+<div class="note"><b>Hệ toạ độ:</b> trục <b>x</b> sang phải, <b>y</b> lên trên, góc dương ngược chiều kim đồng hồ. Với góc 0°, laser phát theo +x. Thấu kính, đầu thu, bản chia chùm… đều “đứng” vuông góc trục x khi góc = 0°.</div>
+<h3>Màu sắc</h3><p>Tia tô theo bước sóng; độ đậm theo cường độ. Vùng mờ quanh tia chính là <b>đường bao chùm Gauss 1/e²</b> do bộ ABCD tính (khác với tia hình học!).</p>`:`
+<h3>Your first 5 minutes</h3>
+<ol class="steps">
+<li><b>Open an example.</b> Top bar → <i>Examples</i> menu. Or click: ${ex('focus','Focus a laser','Focus a laser')} ${ex('expander','5× beam expander','5× beam expander')}</li>
+<li><b>Add components.</b> Left column: click a component (or drag it onto the canvas). Everything lives in a 2-D plane, units are <b>mm</b>.</li>
+<li><b>Move / rotate.</b> Drag the body to move; drag the <span class="dot"></span> blue dot on the selection box to rotate (<kbd>Shift</kbd> = 15° steps, <kbd>Alt</kbd> = 0.1° steps). Arrow keys nudge, <kbd>R</kbd> rotates 15°.</li>
+<li><b>Type exact numbers.</b> Select a part → <i>Properties</i> tab on the right: x, y, angle and every parameter. The rays re-trace instantly.</li>
+<li><b>Measure.</b> Put a <i>Detector</i> (green) across the beam. Open the <i>Analysis</i> tab: power, beam radius, spot, wavefront, fibre-coupling efficiency, Gaussian w(z).</li>
+<li><b>Save.</b> <i>Save / Open</i> button → copy the JSON (paste it back to reopen). The scene is also autosaved in your browser.</li>
+</ol>
+<div class="note"><b>Coordinates:</b> <b>x</b> to the right, <b>y</b> up, positive angles counter-clockwise. At 0° the laser emits along +x. Lenses, detectors, splitters… stand perpendicular to x when the angle is 0°.</div>
+<h3>Colours</h3><p>Rays are coloured by wavelength; opacity follows intensity. The soft shaded region around the chief ray is the <b>1/e² Gaussian envelope</b> from the ABCD engine (not the same thing as geometric rays!).</p>`;
+  if(k==='param')return vi?`
+<h3>Dịch “bảng thông số” thành mô hình</h3>
+<table class="gt"><tr><th>Thông số trong bài báo / datasheet</th><th>Điền vào đâu</th></tr>
+<tr><td>Bước sóng λ, công suất P, M²</td><td>Laser: <i>Bước sóng [nm]</i>, <i>Công suất</i>, <i>M²</i></td></tr>
+<tr><td>Đường kính chùm 1/e² (2w) <i>tại eo</i></td><td>w₀ = (đường kính)/2. Nếu đo ở vị trí cách eo z: đặt z_s = z</td></tr>
+<tr><td>Phân kỳ toàn phần 2θ (mrad)</td><td>w₀ = 2·M²·λ/(π·2θ) (xem tab Công cụ → “Thông số chùm”)</td></tr>
+<tr><td>Tiêu cự f (thấu kính “lý tưởng”)</td><td>Thấu kính mỏng lý tưởng: <i>f</i>, <i>D</i></td></tr>
+<tr><td>Đơn thuốc thật (R, d, vật liệu, SD)</td><td><b>Hệ thấu kính (bảng LDE)</b> — nhập từng mặt giống Zemax: Radius, Thickness, Glass, Semi-Diameter; mặt phẳng R = 0; phi cầu: conic k</td></tr>
+<tr><td>Thấu kính đơn ghi R₁, R₂, t, n</td><td>Thấu kính thực: R₁, R₂, độ dày, kính (tên hoặc <code>n=1.62</code>)</td></tr>
+<tr><td>Khoảng cách d giữa hai linh kiện</td><td>x của linh kiện sau = x trước + d (dọc trục, chiều dài đo tâm–tâm). Thấu kính thực: x là <u>giữa thấu kính</u>; bảng LDE: x là đỉnh mặt 1</td></tr>
+<tr><td>Gương gập 90°, 45°…</td><td>Tab Công cụ → “Góc gương gập” cho góc cần đặt. Quy tắc nhanh: +x→+y: −45°; +x→−y: +45°</td></tr>
+<tr><td>Tỉ lệ chia R/T</td><td>Bản chia chùm: <i>Hệ số phản xạ</i></td></tr>
+<tr><td>Cách tử N vạch/mm, bậc m</td><td>Cách tử: <i>Số vạch/mm</i>, <i>bậc m</i>, phản xạ/truyền qua</td></tr>
+<tr><td>Sợi đơn mode: MFD, NA</td><td>Đầu thu loại “Sợi”: MFD [µm], NA → xem hiệu suất ghép η</td></tr>
+</table>
+<h3>Ví dụ chạy tay</h3>
+<div class="note">Đề bài: laser Nd:YAG 1064 nm, đường kính chùm 2 mm (w₀=1 mm), mở rộng 5× bằng Galileo f₁=−20, f₂=+100 mm; sau đó hội tụ bằng f=200 mm.<br>
+<b>Bước 1</b> — Laser tại x=−60, w₀=1, λ=1064. <b>Bước 2</b> — Thấu kính f=−20 tại x=0. <b>Bước 3</b> — f=+100 tại x = f₁+f₂ = <b>80</b>. <b>Bước 4</b> — Thấu kính f=200 tại x=200. <b>Bước 5</b> — Đầu thu tại x = 400 (tiêu điểm). <b>Bước 6</b> — Tab Phân tích: w tại đầu thu phải ≈ λf/(πw) = 1064e-6·200/(π·5) ≈ 13,5 µm.<br>${ex('expander','Mở ví dụ mở rộng 5× (rồi thêm thấu kính f=200)','Mở ví dụ mở rộng 5× (rồi thêm thấu kính f=200)')}</div>`:`
+<h3>Turning a “parameter table” into a model</h3>
+<table class="gt"><tr><th>Parameter in the paper / datasheet</th><th>Where it goes</th></tr>
+<tr><td>Wavelength λ, power P, M²</td><td>Laser: <i>Wavelength [nm]</i>, <i>Power</i>, <i>M²</i></td></tr>
+<tr><td>1/e² beam diameter (2w) <i>at the waist</i></td><td>w₀ = diameter/2. If measured a distance z from the waist: set z_s = z</td></tr>
+<tr><td>Full divergence 2θ (mrad)</td><td>w₀ = 2·M²·λ/(π·2θ) (Calc tab → “Beam parameters”)</td></tr>
+<tr><td>Focal length f (“ideal” lens)</td><td>Ideal thin lens: <i>f</i>, <i>D</i></td></tr>
+<tr><td>Real prescription (R, d, material, SD)</td><td><b>Lens system (LDE table)</b> — enter surface by surface like Zemax: Radius, Thickness, Glass, Semi-Diameter; flat R = 0; aspheres: conic k</td></tr>
+<tr><td>Single lens R₁, R₂, t, n</td><td>Real lens: R₁, R₂, thickness, glass (name or <code>n=1.62</code>)</td></tr>
+<tr><td>Distance d between two parts</td><td>x of next = x of previous + d (along the axis, centre-to-centre). Real lens: x is the <u>lens centre</u>; LDE table: x is vertex 1</td></tr>
+<tr><td>Fold mirror 90°, 45°…</td><td>Calc tab → “Mirror fold angle”. Quick rule: +x→+y: −45°; +x→−y: +45°</td></tr>
+<tr><td>R/T split ratio</td><td>Beam splitter: <i>Reflectance</i></td></tr>
+<tr><td>Grating N lines/mm, order m</td><td>Grating: <i>Lines per mm</i>, <i>order m</i>, reflection/transmission</td></tr>
+<tr><td>Single-mode fibre: MFD, NA</td><td>Detector type “Fibre”: MFD [µm], NA → read coupling η</td></tr>
+</table>
+<h3>Worked example</h3>
+<div class="note">Spec: Nd:YAG 1064 nm, 2 mm beam diameter (w₀=1 mm), expand 5× with a Galilean pair f₁=−20, f₂=+100 mm, then focus with f=200 mm.<br>
+<b>Step 1</b> — Laser at x=−60, w₀=1, λ=1064. <b>Step 2</b> — thin lens f=−20 at x=0. <b>Step 3</b> — f=+100 at x = f₁+f₂ = <b>80</b>. <b>Step 4</b> — thin lens f=200 at x=200. <b>Step 5</b> — Detector at x=400 (focus). <b>Step 6</b> — Analysis tab: w at the detector should be ≈ λf/(πw) = 1064e-6·200/(π·5) ≈ 13.5 µm.<br>${ex('expander','Open the 5× expander example (then add the f=200 lens)','Open the 5× expander example (then add the f=200 lens)')}</div>`;
+  if(k==='image')return vi?`
+<h3>Dựng hệ quang từ một ảnh sơ đồ</h3>
+<ol class="steps">
+<li><b>Tải ảnh.</b> Bấm vào vùng trống (bỏ chọn) → panel phải hiện mục <i>Ảnh nền</i> → <i>Tải ảnh…</i> (PNG/JPG, kéo thả từ ảnh chụp màn hình hoặc hình trong bài báo). Ảnh nằm dưới lưới.</li>
+<li><b>Hiệu chỉnh tỉ lệ (quan trọng nhất).</b> Bấm nút <b>⟷</b> trên thanh công cụ → nhấp 2 điểm trên ảnh mà bạn biết khoảng cách thực (thanh tỉ lệ, đường kính một thấu kính, khoảng cách ghi chú “150 mm”, hoặc <i>khoảng lỗ M6 trên bàn quang học = 25 mm</i>) → nhập khoảng cách thực. Ảnh co giãn đúng mm.</li>
+<li><b>Đặt trục quang.</b> Chỉnh <i>x/y góc ảnh</i> trong panel để trục quang của sơ đồ trùng y = 0 (không bắt buộc).</li>
+<li><b>Giảm độ mờ</b> ảnh xuống 30–50% để vẫn thấy tia mô phỏng đè lên.</li>
+<li><b>Thêm linh kiện trùng vị trí.</b> Kéo từng linh kiện từ cột trái thả lên đúng vị trí trong ảnh; xoay cho đúng hướng (gương 45°…). Dùng công cụ <b>thước</b> (<kbd>M</kbd>) để đọc khoảng cách/góc từ ảnh rồi gõ chính xác vào <i>Thuộc tính</i>.</li>
+<li><b>Đọc các con số từ chú thích</b> (f, R, d, λ, w) và nhập — số từ chú thích luôn đáng tin hơn đo từ ảnh.</li>
+<li><b>Kiểm chứng.</b> So đường tia với ảnh; so w, f, vị trí tiêu điểm trong tab <i>Phân tích</i> với số trong bài báo. Sai lệch lớn thường do sai dấu R hoặc nhầm chiều/khoảng cách.</li>
+</ol>
+<div class="note"><b>Mẹo:</b> ảnh không nằm trong file JSON — khi mở lại bản lưu hãy tải lại ảnh; tỉ lệ đã hiệu chỉnh nằm ở panel <i>Ảnh nền</i>. Với ảnh chụp thật, vị trí tin cậy hơn kích thước thấu kính; ưu tiên đọc tiêu cự từ nhãn linh kiện.</div>`:`
+<h3>Rebuilding a system from a diagram image</h3>
+<ol class="steps">
+<li><b>Load the image.</b> Click empty canvas (deselect) → the right panel shows <i>Background image</i> → <i>Load image…</i> (PNG/JPG, e.g. a figure from a paper or a photo). It sits under the grid.</li>
+<li><b>Calibrate the scale (most important).</b> Click the <b>⟷</b> tool in the toolbar → click two points on the image whose real distance you know (a scale bar, a lens diameter, a labelled “150 mm”, or <i>M6 hole pitch on an optical table = 25 mm</i>) → type the real distance. The image is rescaled to true mm.</li>
+<li><b>Place the optical axis.</b> Adjust <i>image x/y</i> so the diagram’s axis sits on y = 0 (optional).</li>
+<li><b>Lower the opacity</b> to 30–50 % so you still see the simulated rays on top.</li>
+<li><b>Add components on top.</b> Drag each part from the left column onto its place in the picture; rotate to match (mirrors 45°…). Use the <b>ruler</b> (<kbd>M</kbd>) to read distances/angles from the image and type exact values in <i>Properties</i>.</li>
+<li><b>Prefer printed numbers</b> (f, R, d, λ, w) from the caption — they beat anything measured off a picture.</li>
+<li><b>Verify.</b> Compare ray paths with the picture; compare w, f and focus position in the <i>Analysis</i> tab with the paper. Large mismatches are usually a wrong sign of R or a wrong distance.</li>
+</ol>
+<div class="note"><b>Tip:</b> the image is not stored in the JSON — reload it when reopening a save; the calibrated scale is shown in the <i>Background image</i> panel. With photos, positions are more reliable than lens sizes; read focal lengths from labels.</div>`;
+  if(k==='laser')return vi?`
+<h3>Công thức chùm Gauss hay dùng</h3>
+<table class="gt"><tr><td>Khoảng Rayleigh</td><td>z_R = π w₀² / (M² λ)</td></tr>
+<tr><td>Nửa góc phân kỳ xa</td><td>θ = M² λ / (π w₀)</td></tr>
+<tr><td>Bán kính tại z</td><td>w(z) = w₀ √(1 + (z/z_R)²)</td></tr>
+<tr><td>Hội tụ bằng thấu kính f (chùm song song, bán kính w tại thấu kính)</td><td>w₀′ = M² λ f / (π w); độ sâu tiêu 2 z_R′</td></tr>
+<tr><td>Mở rộng chùm</td><td>M = f₂/|f₁| ; Kepler: d = f₁+f₂ (ảnh ngược, có tiêu điểm trung gian); Galileo: f₁<0, d = f₁+f₂ (không ngược, gọn)</td></tr>
+<tr><td>Ghép sợi đơn mode</td><td>Chọn f sao cho w₀′ ≈ MFD/2 ⇒ f ≈ π w (MFD/2) / (M² λ); chú ý lệch ngang δ, nghiêng θ: η ∝ exp[−2δ²/(w₁²+w₂²)]·exp[−(π w₁ w₂ θ/λ)²·2/(w₁²+w₂²)]</td></tr>
+<tr><td>Lọc không gian</td><td>Pinhole đặt tại tiêu điểm, đường kính ≈ 3–5 × (2w₀′)</td></tr>
+<tr><td>Cường độ đỉnh</td><td>I₀ = 2P/(π w²) — so sánh với ngưỡng hư hại của linh kiện</td></tr></table>
+<h3>Công thức mẫu để mở</h3>
+<p>${ex('focus','Hội tụ','Hội tụ')} ${ex('expander','Expander Galileo','Expander Galileo')} ${ex('kepler','Kepler + lọc không gian','Kepler + lọc không gian')} ${ex('fiber','Ghép sợi (tối ưu)','Ghép sợi (tối ưu)')} ${ex('thermal','Thấu kính nhiệt','Thấu kính nhiệt')} ${ex('michelson','Michelson','Michelson')}</p>
+<div class="note"><b>Ví dụ ghép sợi + tối ưu:</b> mở “Ghép sợi”, tab <i>Tối ưu</i> đã có sẵn biến “x của sợi” và mục tiêu “η cực đại”; bấm <i>Tối ưu</i> → η tăng lên khi sợi nằm đúng eo.</div>`:`
+<h3>Gaussian-beam formulas you will use</h3>
+<table class="gt"><tr><td>Rayleigh range</td><td>z_R = π w₀² / (M² λ)</td></tr>
+<tr><td>Far-field half-angle</td><td>θ = M² λ / (π w₀)</td></tr>
+<tr><td>Radius at z</td><td>w(z) = w₀ √(1 + (z/z_R)²)</td></tr>
+<tr><td>Focusing with lens f (collimated beam, radius w at the lens)</td><td>w₀′ = M² λ f / (π w); depth of focus 2 z_R′</td></tr>
+<tr><td>Beam expander</td><td>M = f₂/|f₁| ; Kepler: d = f₁+f₂ (inverted, real intermediate focus); Galileo: f₁<0, d = f₁+f₂ (erect, compact)</td></tr>
+<tr><td>Single-mode fibre coupling</td><td>Choose f so that w₀′ ≈ MFD/2 ⇒ f ≈ π w (MFD/2) / (M² λ); watch lateral offset δ and tilt θ: η ∝ exp[−2δ²/(w₁²+w₂²)]·exp[−(π w₁ w₂ θ/λ)²·2/(w₁²+w₂²)]</td></tr>
+<tr><td>Spatial filter</td><td>Pinhole at the focus, diameter ≈ 3–5 × (2w₀′)</td></tr>
+<tr><td>Peak intensity</td><td>I₀ = 2P/(π w²) — compare with the damage threshold of each part</td></tr></table>
+<h3>Recipes to open</h3>
+<p>${ex('focus','Focus','Focus')} ${ex('expander','Galilean expander','Galilean expander')} ${ex('kepler','Kepler + spatial filter','Kepler + spatial filter')} ${ex('fiber','Fibre coupling (optimise)','Fibre coupling (optimise)')} ${ex('thermal','Thermal lens','Thermal lens')} ${ex('michelson','Michelson','Michelson')}</p>
+<div class="note"><b>Fibre coupling + optimise:</b> open “Fibre coupling”; the <i>Optimise</i> tab already has the variable “fibre x” and goal “maximise η”; press <i>Optimise</i> → η rises as the fibre lands on the waist.</div>`;
+  if(k==='parts')return vi?`
+<h3>Danh mục linh kiện</h3>
+<table class="gt">
+<tr><td><b>Laser (chùm Gauss)</b></td><td>λ (danh sách được), P, w₀, z_s, M², số tia, độ rộng quạt tia. Có bộ ABCD (đường bao Gauss, w(z), ghép sợi).</td></tr>
+<tr><td><b>Nguồn điểm / Chùm song song</b></td><td>Cho nghiên cứu tạo ảnh, quang sai, tán sắc. Chỉ có tia hình học.</td></tr>
+<tr><td><b>Thấu kính lý tưởng</b></td><td>f (âm = phân kỳ), D. Không quang sai.</td></tr>
+<tr><td><b>Thấu kính thực / Doublet / Hệ LDE</b></td><td>Mặt cầu hoặc conic, kính Sellmeier (N-BK7, silica, SF11, CaF₂, ZnSe, Si…), hiển thị EFL/BFD/f#.</td></tr>
+<tr><td><b>Thấu kính nhiệt</b></td><td>f = πκw²/(P_h·dn/dT).</td></tr>
+<tr><td><b>Gương</b></td><td>Phẳng, cầu, conic/parabol; R>0 = lõm; hệ số phản xạ; ABCD có cả loạn thị của gương nghiêng.</td></tr>
+<tr><td><b>Bản chia chùm</b></td><td>Phản xạ R / truyền 1−R; cả hai nhánh được dò tiếp.</td></tr>
+<tr><td><b>Cách tử</b></td><td>Bậc m, vạch/mm, hiệu suất; phần còn lại đi theo bậc 0. ABCD tính phóng đại dị hướng.</td></tr>
+<tr><td><b>Lăng kính / Bản song song</b></td><td>Khúc xạ Snell thật + phản xạ toàn phần, Fresnel tùy chọn.</td></tr>
+<tr><td><b>Khẩu độ / Chặn chùm</b></td><td>Chặn tia (không mô phỏng nhiễu xạ).</td></tr>
+<tr><td><b>Đầu thu</b></td><td>Màn / sợi quang; “Trong suốt” để lấy mẫu giữa hệ; chọn chiều tia đếm.</td></tr>
+<tr><td><b>Nhãn</b></td><td>Chú thích văn bản.</td></tr></table>
+<p class="mut">Nút <b>V</b> cạnh mỗi thông số = đưa vào danh sách biến tối ưu.</p>`:`
+<h3>Component catalogue</h3>
+<table class="gt">
+<tr><td><b>Laser (Gaussian)</b></td><td>λ (list allowed), P, w₀, z_s, M², ray count, ray span. Drives the ABCD engine (Gaussian envelope, w(z), fibre coupling).</td></tr>
+<tr><td><b>Point source / Collimated beam</b></td><td>For imaging, aberration, dispersion studies. Geometric rays only.</td></tr>
+<tr><td><b>Ideal thin lens</b></td><td>f (negative = diverging), D. Aberration-free.</td></tr>
+<tr><td><b>Real lens / Doublet / LDE system</b></td><td>Spherical or conic surfaces, Sellmeier glasses (N-BK7, silica, SF11, CaF₂, ZnSe, Si…), EFL/BFD/f# readout.</td></tr>
+<tr><td><b>Thermal lens</b></td><td>f = πκw²/(P_h·dn/dT).</td></tr>
+<tr><td><b>Mirror</b></td><td>Flat, spherical, conic/parabolic; R>0 = concave; reflectivity; ABCD includes astigmatism of tilted curved mirrors.</td></tr>
+<tr><td><b>Beam splitter</b></td><td>Reflects R / transmits 1−R; both branches are traced further.</td></tr>
+<tr><td><b>Grating</b></td><td>Order m, lines/mm, efficiency; the rest goes to order 0. ABCD includes anamorphic magnification.</td></tr>
+<tr><td><b>Prism / plate</b></td><td>True Snell refraction + total internal reflection, optional Fresnel loss.</td></tr>
+<tr><td><b>Aperture / Beam block</b></td><td>Blocks rays (no diffraction is simulated).</td></tr>
+<tr><td><b>Detector</b></td><td>Screen / fibre; “Transparent” samples mid-system; choose which direction counts.</td></tr>
+<tr><td><b>Label</b></td><td>Text annotation.</td></tr></table>
+<p class="mut">The <b>V</b> button next to each parameter adds it to the optimisation variables.</p>`;
+  if(k==='ana')return vi?`
+<h3>Đọc tab Phân tích</h3>
+<ul>
+<li><b>Bán kính chùm w (tia)</b>: từ tia hình học — bao gồm quang sai nhưng <u>không</u> có nhiễu xạ. <b>w ABCD</b>: chùm Gauss lý tưởng (giới hạn nhiễu xạ, không quang sai). Chùm thật ≈ √(w²<sub>tia</sub> + w²<sub>ABCD</sub>) — giá trị này dùng cho cường độ đỉnh ước tính.</li>
+<li><b>Quạt tia</b>: sai lệch ngang theo toạ độ pupil. Đường thẳng dốc = lệch tiêu (defocus); đường cong chữ S = cầu sai; hình parabol = coma/…</li>
+<li><b>OPD</b>: sai số mặt sóng so với cầu tham chiếu tại ảnh. RMS < 0,07 λ ≈ giới hạn nhiễu xạ (tiêu chuẩn Maréchal).</li>
+<li><b>Đồ thị Gauss</b>: w theo quãng đường; đường nét đứt = mặt phẳng xuyên tâm (khác khi gương cong nghiêng → loạn thị). Các vạch dọc là vị trí thấu kính/gương.</li>
+<li><b>Chế độ thống kê</b> (Cảnh → Chế độ): “2-D đối xứng trục” cho chùm tròn; “1-D” cho chùm dạng khe/thấu kính trụ.</li></ul>
+<h3>Tối ưu · quét · dung sai</h3>
+<ol class="steps"><li>Tab <i>Tối ưu</i> → chọn đầu thu, hàm đánh giá và mục tiêu (cực tiểu bán kính RMS, cực đại η…).</li>
+<li>Bấm <b>V</b> cạnh các thông số cần thay đổi (vị trí, bán kính, khoảng cách…) hoặc dùng “+ thêm biến”; đặt min/max.</li>
+<li><b>▶ Tối ưu</b> (simplex Nelder–Mead trên dò tia thật). Có thể hoàn tác (Ctrl+Z).</li>
+<li><b>Quét thông số</b>: ví dụ <i>through-focus</i> — quét x của đầu thu để tìm mặt phẳng ảnh tốt nhất.</li>
+<li><b>Dung sai Monte-Carlo</b>: nhiễu các biến theo σ để xem độ nhạy (ví dụ lệch đặt thấu kính ±0,1 mm làm η giảm bao nhiêu).</li></ol>
+<p>${ex('cooke','Cooke triplet','Cooke triplet')} ${ex('doublet','Doublet vs đơn','Doublet vs đơn')} ${ex('spherical','Cầu vs parabol','Cầu vs parabol')}</p>`:`
+<h3>Reading the Analysis tab</h3>
+<ul>
+<li><b>Beam radius w (rays)</b>: from geometric rays — includes aberrations but <u>no</u> diffraction. <b>w ABCD</b>: ideal Gaussian beam (diffraction-limited, aberration-free). The real beam ≈ √(w²<sub>rays</sub> + w²<sub>ABCD</sub>) — this feeds the peak-irradiance estimate.</li>
+<li><b>Ray fan</b>: transverse aberration vs pupil coordinate. A straight tilted line = defocus; S-shaped cubic = spherical aberration; parabola = coma…</li>
+<li><b>OPD</b>: wavefront error against a reference sphere at the image. RMS < 0.07 λ ≈ diffraction-limited (Maréchal criterion).</li>
+<li><b>Gaussian plot</b>: w along the path; dashed = sagittal plane (differs for tilted curved mirrors → astigmatism). Vertical lines mark lenses/mirrors.</li>
+<li><b>Statistics mode</b> (Scene → Mode): “2-D axisymmetric” for round beams; “1-D” for slit/cylindrical-lens beams.</li></ul>
+<h3>Optimise · sweep · tolerance</h3>
+<ol class="steps"><li><i>Optimise</i> tab → choose detector, metric and goal (minimise RMS radius, maximise η…).</li>
+<li>Press <b>V</b> next to the parameters that may change (position, radius, spacing…) or use “+ add variable”; set min/max.</li>
+<li><b>▶ Optimise</b> (Nelder–Mead simplex on the real ray trace). Undo with Ctrl+Z.</li>
+<li><b>Sweep</b>: e.g. <i>through-focus</i> — scan the detector x to find the best image plane.</li>
+<li><b>Monte-Carlo tolerancing</b>: perturb variables with σ to see sensitivity (e.g. a ±0.1 mm lens placement error → how much does η drop?).</li></ol>
+<p>${ex('cooke','Cooke triplet','Cooke triplet')} ${ex('doublet','Doublet vs singlet','Doublet vs singlet')} ${ex('spherical','Sphere vs parabola','Sphere vs parabola')}</p>`;
+  if(k==='conv')return vi?`
+<h3>Quy ước</h3>
+<ul><li>Đơn vị: mm, nm, mW, độ. Góc dương ngược chiều kim đồng hồ.</li>
+<li>Bán kính R > 0 khi tâm cong nằm về phía +x (phía chùm đi ra) — giống Zemax. Gương: R>0 là <b>lõm</b>.</li>
+<li>Tại góc 0°: mặt phản xạ của gương nhìn về −x; đỉnh lăng kính hướng −x; đầu thu mặc định đếm tia cả hai chiều.</li>
+<li>Kính: tên danh mục (N-BK7…), <code>Air</code>, hoặc chiết suất cố định <code>n=1.62</code>.</li></ul>
+<h3>Giới hạn (hãy biết để không hiểu nhầm)</h3>
+<ul><li>Mô phỏng <b>2-D mặt phẳng tới (meridional)</b>; chùm tròn được suy ra bằng giả thiết đối xứng trục. Không có tia lệch (skew ray) 3-D.</li>
+<li>Tia = quang hình học: <b>không có nhiễu xạ, giao thoa, phân cực, lớp phủ</b> (chỉ Fresnel trung bình tùy chọn). Giao thoa kế chỉ cho OPL.</li>
+<li>ABCD (chùm Gauss) là gần trục, bỏ qua cắt xén bởi khẩu độ, quang sai, loạn thị tại mặt khúc xạ nghiêng (chỉ gương cong nghiêng và cách tử có loạn thị/dị hướng).</li>
+<li>Thấu kính nhiệt là mô hình giải tích đơn giản (không giải phương trình nhiệt như COMSOL).</li></ul>
+<h3>Tương ứng với phần mềm chuyên dụng</h3>
+<table class="gt"><tr><th>Zemax / LightTools / COMSOL</th><th>OptiLab</th></tr>
+<tr><td>Lens Data Editor</td><td>Linh kiện “Hệ thấu kính (bảng LDE)”</td></tr><tr><td>Ray Fan · Spot · Wavefront</td><td>Quạt tia · Vết chùm · OPD (tab Phân tích)</td></tr>
+<tr><td>Gaussian Beam / POP (gần trục)</td><td>Bộ ABCD + đường bao + w(z)</td></tr>
+<tr><td>Optimization · Tolerancing</td><td>Tab Tối ưu: simplex · quét · Monte-Carlo</td></tr>
+<tr><td>Non-sequential (LightTools)</td><td>Toàn bộ cảnh là không tuần tự: tia tự tìm giao điểm gần nhất, chia chùm, TIR</td></tr>
+<tr><td>COMSOL Ray Optics · Heat Transfer</td><td>Bản đồ mật độ năng lượng tia · thấu kính nhiệt giải tích</td></tr></table>`:`
+<h3>Conventions</h3>
+<ul><li>Units: mm, nm, mW, degrees. Positive angles are counter-clockwise.</li>
+<li>Radius R > 0 when the centre of curvature lies toward +x (the exit side) — same as Zemax. Mirrors: R>0 means <b>concave</b>.</li>
+<li>At 0°: a mirror’s reflecting face looks toward −x; a prism’s apex points toward −x; detectors count rays both ways by default.</li>
+<li>Glass: catalogue name (N-BK7…), <code>Air</code>, or a fixed index <code>n=1.62</code>.</li></ul>
+<h3>Limitations (know them to avoid misreading)</h3>
+<ul><li><b>2-D meridional-plane</b> simulation; round beams follow from an axisymmetric assumption. No 3-D skew rays.</li>
+<li>Rays are geometric optics: <b>no diffraction, interference, polarisation, coatings</b> (only optional average Fresnel loss). An interferometer layout yields OPL only.</li>
+<li>The ABCD Gaussian engine is paraxial; it ignores aperture clipping, aberrations and astigmatism at tilted refracting surfaces (only tilted curved mirrors and gratings are anamorphic).</li>
+<li>The thermal lens is a simple analytic model (it does not solve the heat equation like COMSOL).</li></ul>
+<h3>Mapping to professional tools</h3>
+<table class="gt"><tr><th>Zemax / LightTools / COMSOL</th><th>OptiLab</th></tr>
+<tr><td>Lens Data Editor</td><td>“Lens system (LDE table)” component</td></tr><tr><td>Ray Fan · Spot · Wavefront</td><td>Ray fan · beam spot · OPD (Analysis tab)</td></tr>
+<tr><td>Gaussian Beam / paraxial POP</td><td>ABCD engine + envelope + w(z)</td></tr>
+<tr><td>Optimisation · Tolerancing</td><td>Optimise tab: simplex · sweep · Monte-Carlo</td></tr>
+<tr><td>Non-sequential (LightTools)</td><td>The whole scene is non-sequential: rays find the nearest hit, split, TIR</td></tr>
+<tr><td>COMSOL Ray Optics · Heat Transfer</td><td>Ray-energy density map · analytic thermal lens</td></tr></table>`;
+  if(k==='keys')return `<table class="gt"><tr><td><kbd>V</kbd> / <kbd>P</kbd> / <kbd>M</kbd></td><td>${B('Select / Pan / Ruler tool','Công cụ Chọn / Kéo nền / Thước')}</td></tr>
+<tr><td><kbd>R</kbd> / <kbd>Shift+R</kbd></td><td>${B('Rotate selected ±15°','Xoay phần tử ±15°')}</td></tr>
+<tr><td>←↑→↓ (<kbd>Shift</kbd> 1 mm, <kbd>Alt</kbd> 0.1 mm)</td><td>${B('Nudge selected','Dịch phần tử')}</td></tr>
+<tr><td><kbd>Del</kbd> · <kbd>Ctrl+D</kbd></td><td>${B('Delete · duplicate','Xóa · nhân đôi')}</td></tr>
+<tr><td><kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Y</kbd></td><td>${B('Undo / redo','Hoàn tác / làm lại')}</td></tr>
+<tr><td><kbd>F</kbd></td><td>${B('Fit view to scene','Vừa khung nhìn')}</td></tr>
+<tr><td><kbd>G</kbd></td><td>${B('Toggle snap to grid','Bật/tắt bắt lưới')}</td></tr>
+<tr><td>${B('Wheel · drag on empty · Space+drag · right/middle drag','Lăn chuột · kéo nền · Space+kéo · chuột phải/giữa')}</td><td>${B('Zoom · pan','Phóng to · kéo')}</td></tr>
+<tr><td><kbd>H</kbd> / <kbd>?</kbd></td><td>${B('Show / hide this guide','Hiện / ẩn hướng dẫn này')}</td></tr></table>`;
+  return '';
+}
+let GTAB=store.get('ol_gtab','quick');
+function renderGuide(){
+  const g=$('#guide');g.innerHTML='';
+  g.append(h('div',{class:'gh'},h('b',null,B('📖 User guide — build a laser optical system from numbers or from a diagram','📖 Hướng dẫn sử dụng — dựng hệ quang laser từ thông số hoặc ảnh sơ đồ')),h('button',{class:'x',onclick:toggleGuide},'✕')),
+    h('div',{class:'gt-tabs'},GUIDE_TABS.map(([k,n])=>h('button',{class:GTAB===k?'on':'',onclick:()=>{GTAB=k;store.set('ol_gtab',k);renderGuide();}},L(n)))),
+    h('div',{class:'gbody',html:guideHTML(GTAB)}));
+  $$('.ex',g).forEach(b=>b.addEventListener('click',()=>loadExample(b.dataset.ex)));
+}
+function toggleGuide(force){const g=$('#guide'),on=force===undefined?!g.classList.contains('open'):force;g.classList.toggle('open',on);$('#btnGuide').classList.toggle('on',on);if(on)renderGuide();store.set('ol_seen','1');}
+/* =====================================================================
+   OptiLab Laser — bootstrap
+   ===================================================================== */
+function applyLang(){
+  document.documentElement.lang=LANG;
+  $$('[data-en]').forEach(e=>{const t=LANG==='vi'?e.dataset.vi:e.dataset.en;if(e.dataset.attr)e.setAttribute(e.dataset.attr,t);else e.textContent=t;});
+  $('#btnSave').textContent=B('💾 Save / Open','💾 Lưu / Mở');
+  $('#lEN').classList.toggle('on',LANG==='en');$('#lVI').classList.toggle('on',LANG==='vi');
+  const sel=$('#exSel');sel.innerHTML='';sel.append(h('option',{value:''},B('📂 Examples…','📂 Ví dụ…')),EXAMPLES.map(e=>h('option',{value:e.id},L(e.name))));
+  $('#legend').textContent=B('Drag to move · blue dot rotates · wheel zooms · empty-drag pans','Kéo để di chuyển · chấm xanh để xoay · lăn chuột để phóng · kéo nền để di chuyển khung');
+}
+function setLang(l){LANG=l;store.set('ol_lang',l);applyLang();renderPalette();renderSide(true);if($('#guide').classList.contains('open'))renderGuide();reqTrace();}
+function newScene(){loadScene({elements:[],settings:{},vars:[]},true);toast(B('New empty scene','Đã tạo cảnh trống'));}
+function saveDialog(){
+  const txt=JSON.stringify(JSON.parse(snap()),null,1);const ta=h('textarea',{spellcheck:'false'});ta.value=txt;
+  openModal(B('Save / Open scene (JSON)','Lưu / Mở cảnh (JSON)'),h('div',null,h('p',{class:'hint'},B('Copy this text to save your design. To open a design, paste its JSON here and press “Load”.','Sao chép đoạn văn bản này để lưu thiết kế. Để mở, dán JSON vào đây rồi bấm “Nạp”.')),ta),
+   [{t:B('Copy','Sao chép'),fn:()=>{ta.select();try{navigator.clipboard.writeText(ta.value).then(()=>toast(B('Copied','Đã chép')),()=>{document.execCommand('copy');toast(B('Copied','Đã chép'));});}catch(e){document.execCommand('copy');toast(B('Copied','Đã chép'));}}},
+    {t:B('Load','Nạp'),cls:'pri',fn:()=>{try{const o=JSON.parse(ta.value);if(!o.elements)throw 0;loadScene(o,true);closeModal();toast(B('Scene loaded','Đã nạp cảnh'));}catch(e){toast(B('Invalid JSON','JSON không hợp lệ'));}}},
+    {t:B('Close','Đóng'),fn:closeModal}]);
+}
+function snapDialog(){draw();const url=cv().toDataURL('image/png');openModal(B('Snapshot (right-click → save image)','Ảnh chụp (chuột phải → lưu ảnh)'),h('img',{src:url}),[{t:B('Close','Đóng'),fn:closeModal}]);}
+function boot(){
+  initCanvas();applyLang();renderPalette();
+  $('#exSel').addEventListener('change',e=>{if(e.target.value){loadExample(e.target.value);e.target.value='';}});
+  let saved=store.get('ol_scene',null),ok=false;
+  if(saved){try{const o=JSON.parse(saved);if(o.elements&&o.elements.length){loadScene(o,true);ok=true;}}catch(e){}}
+  if(!ok)loadExample('expander');
+  setTool('select');updUndo();
+  if(!store.get('ol_seen',null))toggleGuide(true);
+  requestAnimationFrame(frame);
+  window.addEventListener('resize',()=>{reqDraw();needAna=true;});
+}
+window.addEventListener('DOMContentLoaded',boot);
+</script>
+</body>
+</html>
